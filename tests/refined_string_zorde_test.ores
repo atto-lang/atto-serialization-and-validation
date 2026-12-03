@@ -5,7 +5,27 @@ import class ValidationOptions, ValidationReport from '../src/validation/validat
 import fnc report_is_valid from '../src/validation/validation';
 import fnc refined_string_accepts, validate_refined_string, refined_string_schema_valid, refined_string_bytes_status from '../src/validation/refined_string';
 
+import fnc utf8_prefix_status, utf8_sequence_length from '../src/core/utf8';
+import fnc utf8_scalar_count from '../src/core/utf8_scalar';
+
 pub fnc run_refined_string_zorde_tests(): void {
+  // Public prefix width is untrusted, including one-byte and truncated cases.
+  require_true(utf8_prefix_status(new List<int>(255),0,1) == 0, "invalid lead cannot be a complete prefix");
+  require_true(utf8_prefix_status(new List<int>(128),0,1) == 0, "continuation cannot be a lead");
+  require_true(utf8_prefix_status(new List<int>(65,128),0,2) == 0, "ASCII cannot claim two-byte width");
+  require_true(utf8_prefix_status(new List<int>(240,159,152,128),0,1) == 0, "four-byte lead cannot claim width one");
+  require_true(utf8_prefix_status(new List<int>(65),0,5) == 0, "unsupported prefix width");
+  require_true(utf8_prefix_status(new List<int>(240,159),0,4) == 1, "valid incomplete emoji");
+  require_true(utf8_prefix_status(new List<int>(240,128),0,4) == 0, "invalid incomplete overlong sequence");
+  require_true(utf8_prefix_status(new List<int>(237,160),0,3) == 0, "invalid incomplete surrogate");
+  require_true(utf8_prefix_status(new List<int>(65,195,169,66),1,2) == 2, "offset prefix ignores following scalar");
+  require_true(utf8_sequence_length(new List<int>(65,195,169,66),1) == 2, "offset sequence length");
+  require_true(utf8_scalar_count(new List<int>(239,187,191,65)) == 2, "BOM is a scalar, not removed");
+  require_true(refined_string_bytes_status(new List<int>(49,255),2,3,1) == 4, "malformed suffix precedes earlier ASCII violation");
+  require_true(refined_string_bytes_status(new List<int>(49,240,159),0,5,1) == 4, "truncated suffix precedes ASCII violation");
+  require_true(refined_string_bytes_status(new List<int>(65,255),0,5,6) == 4, "malformed suffix precedes Han failure");
+  require_true(refined_string_bytes_status(new List<int>(65),2,3,6) == 5, "Han length precedes character policy");
+
   // Policy 1 = ASCII English letters [A-Za-z], length 2 through 4 inclusive.
   require_true(refined_string_accepts(value_string(new Utf8Text(new List<int>(65, 98))), 2, 4, 1),
     "A+b lowercase allowed by English letter policy");

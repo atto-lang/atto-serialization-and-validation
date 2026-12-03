@@ -4,6 +4,7 @@
 // to host/JVM strings. These helpers are format-neutral.
 
 import fnc utf8_scalar_count from './utf8_scalar';
+import fnc utf8_step from './unicode_transition';
 
 pub fnc utf8_expected_width(int first): int {
   if first >= 0 && first < 128 then
@@ -27,47 +28,26 @@ pub fnc utf8_prefix_status(
   int expected_width
 ): int {
   // 0 invalid, 1 valid prefix but incomplete, 2 complete and valid.
-  if expected_width < 1 || index < 0 || index >= bytes.length then
+  if expected_width < 1 || expected_width > 4 || index < 0 || index >= bytes.length then
     return 0;
   fi
-
+  // The public caller cannot choose a width inconsistent with its lead byte.
+  if utf8_expected_width(bytes[index]) != expected_width then return 0; fi
   let int available = bytes.length - index;
   let int check_width = available < expected_width ? available : expected_width;
-  let int first = bytes[index];
-  let int i = 1;
-
+  let int state = 0;
+  let int i = 0;
   loop do
-    if i >= check_width then
-      break;
-    fi
-
-    let int byte = bytes[index + i];
-    if byte < 128 || byte > 191 then
-      return 0;
-    fi
-
-    if i == 1 then
-      if first == 224 && byte < 160 then
-        return 0;
-      fi
-      if first == 237 && byte > 159 then
-        return 0;
-      fi
-      if first == 240 && byte < 144 then
-        return 0;
-      fi
-      if first == 244 && byte > 143 then
-        return 0;
-      fi
-    fi
-
+    if i >= check_width then break; fi
+    state = utf8_step(state, bytes[index + i]);
+    if state < 0 then return 0; fi
     i = i + 1;
   done
-
   if available < expected_width then
+    if state == 0 then return 0; fi
     return 1;
   fi
-
+  if state != 0 then return 0; fi
   return 2;
 }
 

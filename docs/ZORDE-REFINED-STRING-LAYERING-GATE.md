@@ -18,3 +18,9 @@ Next integration gates:
 Related scalar budget PR #42 touches scalar_core and the scalar facade; this patch uses the existing mainline limit and changes the separate refined_string path. Legacy #40 is the overlapping scalar-budget work, not a replacement for this path. This document and the unique #102 scanner/diagnostic changes are now integrated on #101; do not merge #102 separately. Shared scalar primitives are staged at atto-common-source#208, pending native qualification. Protected main remains unchanged.
 
 Status: source implementation and staged guest regressions; native compiler/guest execution NOT_EXECUTED.
+
+## Shared transition integration candidate
+
+The two scalar-only files in `src/core/unicode_transition.ores` and `src/core/zorde_string_policy.ores` are compatibility projections of atto-common-source#208 at commit 6cf0cae17284fe99432dd1ec50c53eeebb79090b. The only transformation is function return spelling `)->` (with spaces in source) to the existing legacy `):` form; the Rust projection test reverses it and verifies the original Git blob IDs (d05e83b6ae736c974f8aae63a17b60f2630c7133, 617dff5d4b494942bd396e53805eff0acd86a7f4). These are temporary pinned projections, not independent semantics or a new backend selector. Switch to direct canonical library imports once exact guest qualification supports them.
+
+All scalar counting and public prefix admission now use the same transition; the dynamic ASCII path scans once and preserves malformed/length/policy precedence. Han retains its pinned table and second scalar decode pass over stable input. Direct prefix admission rejects invalid lead bytes and inconsistent widths, including incomplete malformed prefixes. No physical allocation or compiled guest guarantee.
