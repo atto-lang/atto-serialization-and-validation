@@ -118,7 +118,16 @@ pub fnc run_refined_string_zorde_tests(): void {
   val Value large_value = value_string(new Utf8Text(large));
   require_true(!refined_string_accepts(rt borrow large_value, 0,65537,1), "boolean facade shares budget");
   val ValidationReport large_report = validate_refined_string(rt borrow large_value, 0,65537,1, new ValidationOptions(true,1));
-  require_true(!report_is_valid(large_report), "report facade shares budget");
+  require_true(!report_is_valid(large_report) && large_report.errors.length == 1,
+    "report facade shares budget");
+  if large_report.errors.length == 1 then
+    require_true(large_report.errors[0].code eq "payload_limit",
+      "resource limit is not a semantic length failure");
+  fi
+  val ValidationReport large_silent = validate_refined_string(
+    rt borrow large_value, 0,65537,0, new ValidationOptions(true,0));
+  require_true(!report_is_valid(large_silent) && large_silent.truncated,
+    "zero diagnostic slots cannot admit over-budget input");
   val ValidationReport zero_error_budget = validate_refined_string(
     value_string(new Utf8Text(new List<int>(65, 49))), 2, 4, 1, new ValidationOptions(true, 0)
   );

@@ -12,7 +12,8 @@
 // ALL policies are compiler-owned descriptor metadata; callers with arbitrary
 // integers cannot mint Valid<T,S> or forge schema identity.
 import class Value, Utf8Text from '../core/value';
-import fnc utf8_codepoint_count, utf8_expected_width from '../core/utf8';
+import fnc utf8_expected_width from '../core/utf8';
+import fnc utf8_scalar_count from '../core/utf8_scalar';
 import fnc zorde_core_max_scalar_string_bytes from '../zorde/scalar_core';
 import class ValidationOptions, ValidationError, ValidationReport, PathSegment from './validation';
 import fnc validation_options_valid from './validation';
@@ -73,7 +74,7 @@ fnc utf8_scalar_at(List<int> bytes, int offset, int width): int {
       (bytes[offset + 2] - 128) * 64 +
       (bytes[offset + 3] - 128);
   fi
-  // unreachable if utf8_codepoint_count succeeded. Fail closed.
+  // unreachable if utf8_scalar_count succeeded. Fail closed.
   return -1;
 }
 
@@ -96,7 +97,7 @@ pub fnc refined_string_bytes_status(
   if !refined_string_schema_valid(minimum, maximum, policy) then return 1; fi
   if policy == 4 || policy == 5 then return 2; fi
   if bytes.length > zorde_core_max_scalar_string_bytes() then return 3; fi
-  val int scalar_count = utf8_codepoint_count(rt borrow bytes);
+  val int scalar_count = utf8_scalar_count(rt borrow bytes);
   if scalar_count < 0 then return 4; fi
   if scalar_count < minimum then return 5; fi
   if scalar_count > maximum then return 6; fi
