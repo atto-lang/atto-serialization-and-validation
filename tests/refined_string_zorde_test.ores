@@ -1,9 +1,9 @@
 import fnc require_true from './assert';
-import class Utf8Text from '../src/core/value';
+import class Utf8Text, Value from '../src/core/value';
 import fnc value_string, value_int from '../src/core/value';
 import class ValidationOptions, ValidationReport from '../src/validation/validation';
 import fnc report_is_valid from '../src/validation/validation';
-import fnc refined_string_accepts, validate_refined_string, refined_string_schema_valid from '../src/validation/refined_string';
+import fnc refined_string_accepts, validate_refined_string, refined_string_schema_valid, refined_string_bytes_status from '../src/validation/refined_string';
 
 pub fnc run_refined_string_zorde_tests(): void {
   // Policy 1 = ASCII English letters [A-Za-z], length 2 through 4 inclusive.
@@ -71,6 +71,31 @@ pub fnc run_refined_string_zorde_tests(): void {
   require_true(!refined_string_schema_valid(4, 3, 1), "unsatisfiable interval");
   require_true(!refined_string_schema_valid(-1, 4, 0), "negative length");
   require_true(!refined_string_schema_valid(0, 4, 7), "unknown character policy");
+  // Exact playground bounds: 2..3 Unicode scalars, not UTF-8 bytes.
+  require_true(refined_string_bytes_status(new List<int>(195,169,240,159,152,128), 2,3,0) == 0, "e acute and emoji are two scalars");
+  require_true(refined_string_bytes_status(new List<int>(97), 2,3,0) == 5, "one scalar is below minimum");
+  require_true(refined_string_bytes_status(new List<int>(97,98,99,100), 2,3,0) == 6, "four scalars exceed maximum");
+  require_true(refined_string_bytes_status(new List<int>(65,122), 2,20,1) == 0, "ASCIIName accepts A and z");
+  require_true(refined_string_bytes_status(new List<int>(65,95), 2,20,1) == 7, "ASCIIName rejects underscore");
+  require_true(refined_string_bytes_status(new List<int>(65,195,169), 2,20,1) == 7, "ASCIIName rejects non-ASCII letters");
+  require_true(refined_string_bytes_status(new List<int>(240,159), 0,20,0) == 4, "truncated UTF-8 denied");
+  require_true(refined_string_bytes_status(new List<int>(65), 0,20,4) == 2, "unsupported Unicode policy denied");
+  require_true(refined_string_bytes_status(new List<int>(65), 3,2,0) == 1, "invalid bounds denied");
+
+  val List<int> large = new List<int>();
+  let int i = 0;
+  loop do
+    if i >= 65536 then break; fi
+    large.add(65);
+    i = i + 1;
+  done
+  require_true(refined_string_bytes_status(rt borrow large, 0,65537,1) == 0, "exact byte cap accepted");
+  large.add(65);
+  require_true(refined_string_bytes_status(rt borrow large, 0,65537,1) == 3, "one over cap denied before scan");
+  val Value large_value = value_string(new Utf8Text(large));
+  require_true(!refined_string_accepts(rt borrow large_value, 0,65537,1), "boolean facade shares budget");
+  val ValidationReport large_report = validate_refined_string(rt borrow large_value, 0,65537,1, new ValidationOptions(true,1));
+  require_true(!report_is_valid(large_report), "report facade shares budget");
   val ValidationReport zero_error_budget = validate_refined_string(
     value_string(new Utf8Text(new List<int>(65, 49))), 2, 4, 1, new ValidationOptions(true, 0)
   );

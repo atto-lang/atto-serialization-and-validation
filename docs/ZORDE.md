@@ -411,3 +411,7 @@ Serde/Zod feature parity. Those capabilities require separately verified
 runtime and ownership gates. Draft PRs #40/#41 (scalar input budgets), #43
 (deep checked Value preflight) and #57 (collision-work budgets) remain
 independent hardening candidates pending real guest execution.
+
+## Refined string predicate extraction (candidate)
+
+The character-policy facade in `src/validation/refined_string.ores` has a shared borrowed-input status predicate. It uses the existing canonical UTF-8 scalar scanner and scalar 65,536-byte pre-scan budget, preserves length-before-character-policy diagnostics, and rejects unsupported Unicode policies. Boolean validation does not construct a report; report validation maps the same status to diagnostics. No success status is a compiler proof. The module still depends on allocated legacy List/Value types; this is a step toward core/alloc separation, not a certified freestanding or physical allocation claim. Native guest qualification and compiler-generated string descriptors remain NOT_EXECUTED for this candidate.
