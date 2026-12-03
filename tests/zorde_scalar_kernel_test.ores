@@ -129,10 +129,18 @@ pub fnc main(): void {
   require_true(zorde_scalar_accepts(
     value_string(new Utf8Text(text_at_limit)), rt borrow full_text),
     "exactly 65536 ASCII bytes allowed by direct scalar validation");
-  text_at_limit.add(97);
+  // Use a fresh buffer and an interval admitting 65537 scalars so this
+  // tests the byte budget independently of the semantic upper bound.
+  val List<int> text_over_limit = new List<int>();
+  budget_index = 0;
+  loop do
+    if budget_index >= 65537 then break; fi
+    text_over_limit.add(97);
+    budget_index = budget_index + 1;
+  done
   require_true(!zorde_scalar_accepts(
-    value_string(new Utf8Text(text_at_limit)), rt borrow full_text),
-    "65537 valid ASCII bytes refused before Unicode scan");
+    value_string(new Utf8Text(text_over_limit)), rt borrow generous),
+    "65537 valid ASCII bytes refused by budget despite admissible scalar length");
 
   stdio.stdout.println("native scalar ConstraintIR validation passed");
   return;
