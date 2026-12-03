@@ -82,6 +82,29 @@ pub fnc run_refined_string_zorde_tests(): void {
   require_true(refined_string_bytes_status(new List<int>(65), 0,20,4) == 2, "unsupported Unicode policy denied");
   require_true(refined_string_bytes_status(new List<int>(65), 3,2,0) == 1, "invalid bounds denied");
 
+  // Playground Z, Username and ASCIIName contract boundaries.
+  require_true(refined_string_bytes_status(new List<int>(), 2,3,0) == 5, "Z empty");
+  require_true(refined_string_bytes_status(new List<int>(97,98), 2,3,0) == 0, "Z lower endpoint");
+  require_true(refined_string_bytes_status(new List<int>(104,101,121), 2,3,0) == 0, "Z upper endpoint");
+  require_true(refined_string_bytes_status(new List<int>(240,159,135,181,240,159,135,170), 2,3,0) == 0, "Z flag two scalars");
+  require_true(refined_string_bytes_status(new List<int>(101,204,129), 2,3,0) == 0, "Z decomposed accent two scalars");
+  require_true(refined_string_bytes_status(new List<int>(97,98), 3,32,0) == 5, "Username below minimum");
+  require_true(refined_string_bytes_status(new List<int>(97,98,99), 3,32,0) == 0, "Username lower endpoint");
+  require_true(refined_string_bytes_status(new List<int>(97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97), 3,32,0) == 0, "Username upper endpoint");
+  require_true(refined_string_bytes_status(new List<int>(97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97,97), 3,32,0) == 6, "Username above maximum");
+  require_true(refined_string_bytes_status(new List<int>(65), 2,20,1) == 5, "ASCIIName below minimum");
+  require_true(refined_string_bytes_status(new List<int>(90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90), 2,20,1) == 0, "ASCIIName upper endpoint");
+  require_true(refined_string_bytes_status(new List<int>(90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90,90), 2,20,1) == 6, "ASCIIName above maximum");
+  require_true(refined_string_bytes_status(new List<int>(64,65), 2,20,1) == 7, "ASCIIName rejects at sign");
+  require_true(refined_string_bytes_status(new List<int>(90,91), 2,20,1) == 7, "ASCIIName rejects bracket");
+  require_true(refined_string_bytes_status(new List<int>(96,97), 2,20,1) == 7, "ASCIIName rejects backtick");
+  require_true(refined_string_bytes_status(new List<int>(122,123), 2,20,1) == 7, "ASCIIName rejects brace");
+  require_true(refined_string_bytes_status(new List<int>(65,0), 2,20,1) == 7, "ASCIIName rejects NUL");
+  require_true(refined_string_bytes_status(new List<int>(237,160,128), 2,20,1) == 4, "malformed UTF8 precedes length and chars");
+  require_true(refined_string_bytes_status(new List<int>(244,144,128,128), 2,20,1) == 4, "above Unicode maximum");
+  require_true(refined_string_bytes_status(new List<int>(65,49,49,49), 2,3,1) == 6, "length precedes character policy");
+  require_true(refined_string_bytes_status(new List<int>(65), 2,1,4) == 1, "invalid bounds precede unsupported policy");
+
   val List<int> large = new List<int>();
   let int i = 0;
   loop do
