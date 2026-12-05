@@ -447,6 +447,91 @@ mod tests {
         assert_eq!(b.root(), 2); // no mutation or implicit ID normalization
     }
 
+    // Exhaustive finite model: three nodes, two ordered optional edges each,
+    // one registered type, identical payloads. Independent reachability by
+    // fixed-point closure and isomorphism by all six ID permutations.
+    #[test]
+    fn exhaustive_three_node_rooted_ordered_graph_quotient() {
+        use std::collections::BTreeMap;
+        const PERMS: [[u32; 3]; 6] = [
+            [0, 1, 2], [0, 2, 1], [1, 0, 2],
+            [1, 2, 0], [2, 0, 1], [2, 1, 0],
+        ];
+        let cancel = AtomicBool::new(false);
+        let mut by_wire = BTreeMap::<Vec<u8>, [u32; 7]>::new();
+        let mut by_orbit = BTreeMap::<[u32; 7], Vec<u8>>::new();
+        let (mut admitted, mut denied, mut permutations) = (0, 0, 0);
+        for code in 0u32..4096 {
+            let mut digits = code;
+            let mut input = [node(0, None, None); 3];
+            for (id, record) in input.iter_mut().enumerate() {
+                let next = digits % 4;
+                digits /= 4;
+                let alias = digits % 4;
+                digits /= 4;
+                *record = Record {
+                    id: id as u32, type_id: 1, value: 0,
+                    next: (next < 3).then_some(next),
+                    alias: (alias < 3).then_some(alias),
+                };
+            }
+            for root in 0u32..3 {
+                let mut seen = 1u32 << root;
+                for _ in 0..3 {
+                    let before = seen;
+                    for (id, record) in input.iter().enumerate() {
+                        if before & (1u32 << id) != 0 {
+                            for target in [record.next, record.alias].into_iter().flatten() {
+                                seen |= 1u32 << target;
+                            }
+                        }
+                    }
+                }
+                if seen != 7 {
+                    assert_eq!(run(&input, root, LIMITS), Err(Reject::Unreachable));
+                    denied += 1;
+                    continue;
+                }
+                admitted += 1;
+                let graph = run(&input, root, LIMITS).unwrap();
+                let canonical = graph.canonicalize(LIMITS, &cancel).unwrap();
+                assert_eq!(canonical, canonical.canonicalize(LIMITS, &cancel).unwrap());
+                let wire = encode_cbor(&canonical, 1024, &cancel).unwrap();
+                let mut orbit = [u32::MAX; 7];
+                for p in PERMS {
+                    let mut remapped = [node(0, None, None); 3];
+                    let mut key = [3u32; 7];
+                    key[0] = p[root as usize];
+                    for (id, record) in input.iter().enumerate() {
+                        let new_id = p[id];
+                        let next = record.next.map(|t| p[t as usize]);
+                        let alias = record.alias.map(|t| p[t as usize]);
+                        remapped[new_id as usize] = Record { id: new_id, next, alias, ..*record };
+                        key[1 + 2 * new_id as usize] = next.unwrap_or(3);
+                        key[2 + 2 * new_id as usize] = alias.unwrap_or(3);
+                    }
+                    orbit = orbit.min(key);
+                    let other = run(&remapped, key[0], LIMITS).unwrap()
+                        .canonicalize(LIMITS, &cancel).unwrap();
+                    assert_eq!(other, canonical);
+                    assert_eq!(encode_cbor(&other, 1024, &cancel).unwrap(), wire);
+                    permutations += 1;
+                }
+                // Both directions: no split isomorphism classes, and no
+                // collisions between distinct rooted ordered topologies.
+                if let Some(prior) = by_wire.insert(wire.clone(), orbit) {
+                    assert_eq!(prior, orbit);
+                }
+                if let Some(prior) = by_orbit.insert(orbit, wire.clone()) {
+                    assert_eq!(prior, wire);
+                }
+            }
+        }
+        assert_eq!((admitted, denied, permutations), (4896, 7392, 29376));
+        assert_eq!(by_wire.len(), 816);
+        assert_eq!(by_orbit.len(), 816);
+    }
+
     #[test]
     fn canonical_topology_budget_boundaries_and_cancellation() {
         let graph = run(&[node(0, Some(0), Some(0))], 0, LIMITS).unwrap();
