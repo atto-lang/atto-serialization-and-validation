@@ -12,9 +12,12 @@
 // ALL policies are compiler-owned descriptor metadata; callers with arbitrary
 // integers cannot mint Valid<T,S> or forge schema identity.
 import class Value, Utf8Text from '../core/value';
-import fnc utf8_codepoint_count, utf8_expected_width from '../core/utf8';
+import fnc utf8_expected_width from '../core/utf8';
+import fnc utf8_step from '../core/unicode_transition';
+import fnc zorde_string_preflight, zorde_ascii_octet, zorde_string_finish from '../core/zorde_string_policy';
+import fnc zorde_core_max_scalar_string_bytes from '../zorde/scalar_core';
 import class ValidationOptions, ValidationError, ValidationReport, PathSegment from './validation';
-import fnc validation_options_valid, report_is_valid from './validation';
+import fnc validation_options_valid from './validation';
 
 
 // Exact Unicode 18.0.0 Script=Han property. Source:
@@ -72,7 +75,7 @@ fnc utf8_scalar_at(List<int> bytes, int offset, int width): int {
       (bytes[offset + 2] - 128) * 64 +
       (bytes[offset + 3] - 128);
   fi
-  // unreachable if utf8_codepoint_count succeeded. Fail closed.
+  // unreachable if the shared transition scan succeeded. Fail closed.
   return -1;
 }
 
@@ -82,6 +85,54 @@ pub fnc refined_string_schema_valid(
   int policy
 ): bool {
   return minimum >= 0 && minimum <= maximum && policy >= 0 && policy <= 6;
+}
+
+// Borrowed-input predicate: no report, owned buffer or descriptor allocation.
+// Status: 0 accepted, 1 invalid schema, 2 unsupported policy, 3 byte budget,
+// 4 invalid UTF-8, 5 too short, 6 too long, 7 ASCII policy, 8 Han policy.
+// This is an ordinary predicate, never compiler proof or construction authority.
+// A caller must keep input stable throughout the operation.
+pub fnc refined_string_bytes_status(
+  List<int> bytes, int minimum, int maximum, int policy
+): int {
+  // Policy 6 uses the legacy pinned Han table, not the ASCII core policy.
+  // Only that known policy maps to length-only; reserved/unknown policies deny.
+  let int core_policy = policy;
+  if policy == 6 then core_policy = 0; fi
+  val int admitted = zorde_string_preflight(minimum, maximum, core_policy,
+    bytes.length, zorde_core_max_scalar_string_bytes());
+  if admitted != 0 then return admitted; fi
+
+  let int state = 0;
+  let int scalar_count = 0;
+  let bool ascii_ok = true;
+  let int index = 0;
+  loop do
+    if index >= bytes.length then break; fi
+    val int octet = bytes[index];
+    state = utf8_step(state, octet);
+    if state < 0 then return 4; fi
+    if state == 0 then scalar_count = scalar_count + 1; fi
+    // Keep scanning after a character violation: malformed text and length
+    // must retain diagnostic precedence over ASCII policy refusal.
+    if !zorde_ascii_octet(core_policy, octet) then ascii_ok = false; fi
+    index = index + 1;
+  done
+  val int status = zorde_string_finish(minimum, maximum, scalar_count, state, ascii_ok);
+  if status != 0 then return status; fi
+
+  if policy == 6 then
+    let int offset = 0;
+    loop do
+      if offset >= bytes.length then break; fi
+      let int width = utf8_expected_width(bytes[offset]);
+      if width < 1 || width > bytes.length - offset then return 4; fi
+      let int scalar = utf8_scalar_at(rt borrow bytes, offset, width);
+      if !unicode18_is_han(scalar) then return 8; fi
+      offset = offset + width;
+    done
+  fi
+  return 0;
 }
 
 fnc string_refinement_failure(
@@ -137,58 +188,28 @@ pub fnc validate_refined_string(
   fi
 
   val Utf8Text text = value.string_value;
-  let int scalar_count = utf8_codepoint_count(text.bytes);
-  if scalar_count < 0 then
-    return string_refinement_failure(
-      "utf8", "string contains invalid UTF-8", options
-    );
+  val int status = refined_string_bytes_status(rt borrow text.bytes, minimum, maximum, policy);
+  if status == 3 then
+    return string_refinement_failure("payload_limit", "string exceeds scalar byte budget", options);
   fi
-  if scalar_count < minimum then
-    return string_refinement_failure(
-      "min_length", "string contains too few Unicode scalar values", options
-    );
+  if status == 4 then
+    return string_refinement_failure("utf8", "string contains invalid UTF-8", options);
   fi
-  if scalar_count > maximum then
-    return string_refinement_failure(
-      "max_length", "string contains too many Unicode scalar values", options
-    );
+  if status == 5 then
+    return string_refinement_failure("min_length", "string contains too few Unicode scalar values", options);
   fi
-
-  if policy == 6 then
-    let int offset = 0;
-    loop do
-      if offset >= text.bytes.length then break; fi
-      let int width = utf8_expected_width(text.bytes[offset]);
-      // Width and continuation-byte validity were already checked by
-      // utf8_codepoint_count. Retain defensive bounds admission here.
-      if width < 1 || width > text.bytes.length - offset then
-        return string_refinement_failure(
-          "utf8", "string contains invalid UTF-8", options
-        );
-      fi
-      let int scalar = utf8_scalar_at(text.bytes, offset, width);
-      if !unicode18_is_han(scalar) then
-        return string_refinement_failure(
-          "chars_han", "string contains a scalar outside Unicode Script=Han",
-          options
-        );
-      fi
-      offset = offset + width;
-    done
+  if status == 6 then
+    return string_refinement_failure("max_length", "string contains too many Unicode scalar values", options);
   fi
-
-  if policy == 1 || policy == 2 || policy == 3 then
-    for const byte of text.bytes do
-      let bool capital = byte >= 65 && byte <= 90;
-      let bool small = byte >= 97 && byte <= 122;
-      let bool allowed = policy == 1 ? (capital || small)
-         : (policy == 2 ? capital : small);
-      if !allowed then
-        return string_refinement_failure(
-          "chars", "string violates ASCII character policy", options
-        );
-      fi
-    done
+  if status == 7 then
+    return string_refinement_failure("chars", "string violates ASCII character policy", options);
+  fi
+  if status == 8 then
+    return string_refinement_failure("chars_han", "string contains a scalar outside Unicode Script=Han", options);
+  fi
+  // Defensive denial for unknown status or inconsistent metadata.
+  if status != 0 then
+    return string_refinement_failure("invalid_refinement_schema", "invalid string refinement status", options);
   fi
 
   return new ValidationReport(new List<ValidationError>(), false);
@@ -200,9 +221,6 @@ pub fnc refined_string_accepts(
   int maximum,
   int policy
 ): bool {
-  return report_is_valid(
-    validate_refined_string(
-      value, minimum, maximum, policy, new ValidationOptions(true, 1)
-    )
-  );
+  if value.kind != 3 then return false; fi
+  return refined_string_bytes_status(rt borrow value.string_value.bytes, minimum, maximum, policy) == 0;
 }

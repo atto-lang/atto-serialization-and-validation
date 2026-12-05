@@ -1,0 +1,27 @@
+// Pure UTF-8 transition kernel, extracted from Zorde's scalar scanner rules.
+// 0 = scalar boundary; 1..3 = ordinary continuation count;
+// 4 = E0, 5 = ED, 6 = F0, 7 = F4 special first continuation.
+// -1 is sticky invalid. The caller must start at 0 and finish at 0.
+// Scalar count increases only on a transition to 0. No construction authority.
+pub fnc utf8_step(int state, int octet): int {
+  if octet < 0 || octet > 255 then return -1; fi
+  if state < 0 || state > 7 then return -1; fi
+  if state == 0 then
+    if octet <= 127 then return 0; fi
+    if octet >= 194 && octet <= 223 then return 1; fi
+    if octet == 224 then return 4; fi
+    if octet == 237 then return 5; fi
+    if octet >= 225 && octet <= 239 then return 2; fi
+    if octet == 240 then return 6; fi
+    if octet == 244 then return 7; fi
+    if octet >= 241 && octet <= 243 then return 3; fi
+    return -1;
+  fi
+  if octet < 128 || octet > 191 then return -1; fi
+  if state <= 3 then return state - 1; fi
+  if state == 4 && octet >= 160 then return 1; fi
+  if state == 5 && octet <= 159 then return 1; fi
+  if state == 6 && octet >= 144 then return 2; fi
+  if state == 7 && octet <= 143 then return 2; fi
+  return -1;
+}

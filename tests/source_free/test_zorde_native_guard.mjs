@@ -76,6 +76,7 @@ try {
 // closure. This is a STATIC source test only; no compiler execution is implied.
 test('native manifest covers exact recursive Zorde guest import closure',()=>{
   const expected=[
+    'src/core/unicode_transition.ores',
     'src/core/utf8.ores','src/core/utf8_scalar.ores','src/core/value.ores',
     'src/validation/validation.ores',
     'src/zorde/compiled_registry.ores','src/zorde/refinement_descriptor.ores',
