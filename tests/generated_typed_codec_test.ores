@@ -158,7 +158,53 @@ fnc check_typed_policy_gate(int duplicate, bool trailing): void {
   return;
 }
 
+fnc user_exact_int_wire_0(): List<int> {
+  return new List<int>(123, 34, 100, 105, 115, 112, 108, 97, 121, 78, 97, 109, 101, 34, 58, 34, 65, 108, 101, 120, 34, 44, 34, 97, 103, 101, 34, 58, 57, 48, 48, 55, 49, 57, 57, 50, 53, 52, 55, 52, 48, 57, 57, 51, 125);
+}
+
+fnc user_exact_int_wire_1(): List<int> {
+  return new List<int>(123, 34, 100, 105, 115, 112, 108, 97, 121, 78, 97, 109, 101, 34, 58, 34, 65, 108, 101, 120, 34, 44, 34, 97, 103, 101, 34, 58, 45, 57, 48, 48, 55, 49, 57, 57, 50, 53, 52, 55, 52, 48, 57, 57, 51, 125);
+}
+
+fnc user_exact_int_wire_2(): List<int> {
+  return new List<int>(123, 34, 100, 105, 115, 112, 108, 97, 121, 78, 97, 109, 101, 34, 58, 34, 65, 108, 101, 120, 34, 44, 34, 97, 103, 101, 34, 58, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 55, 125);
+}
+
+fnc user_exact_int_wire_3(): List<int> {
+  return new List<int>(123, 34, 100, 105, 115, 112, 108, 97, 121, 78, 97, 109, 101, 34, 58, 34, 65, 108, 101, 120, 34, 44, 34, 97, 103, 101, 34, 58, 45, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 56, 125);
+}
+
+// Wire equality exercises the complete typed decode -> int -> encode path,
+// including values that cannot be represented exactly as IEEE-754 binary64.
+fnc check_exact_signed_integer_roundtrips(): void {
+  let Result<User, ObjectCodecError> exact_0 = decode_user(user_exact_int_wire_0());
+  imports::require_true(!exact_0.is_err(), "typed JSON must accept exact signed integer 9007199254740993");
+  let Result<List<int>, EncodeError> encoded_exact_0 = encode_user(exact_0.unwrap());
+  imports::require_true(!encoded_exact_0.is_err(), "typed JSON must encode exact signed integer 9007199254740993");
+  require_user_codec_bytes(encoded_exact_0.unwrap(), user_exact_int_wire_0());
+
+  let Result<User, ObjectCodecError> exact_1 = decode_user(user_exact_int_wire_1());
+  imports::require_true(!exact_1.is_err(), "typed JSON must accept exact signed integer -9007199254740993");
+  let Result<List<int>, EncodeError> encoded_exact_1 = encode_user(exact_1.unwrap());
+  imports::require_true(!encoded_exact_1.is_err(), "typed JSON must encode exact signed integer -9007199254740993");
+  require_user_codec_bytes(encoded_exact_1.unwrap(), user_exact_int_wire_1());
+
+  let Result<User, ObjectCodecError> exact_2 = decode_user(user_exact_int_wire_2());
+  imports::require_true(!exact_2.is_err(), "typed JSON must accept exact signed integer 9223372036854775807");
+  let Result<List<int>, EncodeError> encoded_exact_2 = encode_user(exact_2.unwrap());
+  imports::require_true(!encoded_exact_2.is_err(), "typed JSON must encode exact signed integer 9223372036854775807");
+  require_user_codec_bytes(encoded_exact_2.unwrap(), user_exact_int_wire_2());
+
+  let Result<User, ObjectCodecError> exact_3 = decode_user(user_exact_int_wire_3());
+  imports::require_true(!exact_3.is_err(), "typed JSON must accept exact signed integer -9223372036854775808");
+  let Result<List<int>, EncodeError> encoded_exact_3 = encode_user(exact_3.unwrap());
+  imports::require_true(!encoded_exact_3.is_err(), "typed JSON must encode exact signed integer -9223372036854775808");
+  require_user_codec_bytes(encoded_exact_3.unwrap(), user_exact_int_wire_3());
+  return;
+}
+
 pub fnc run_generated_typed_codec_tests(): void {
+  check_exact_signed_integer_roundtrips();
   // Refuse unsafe policy even for clean, otherwise valid full frames.
   check_typed_policy_gate(1, false);
   check_typed_policy_gate(2, false);
