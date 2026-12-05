@@ -413,10 +413,10 @@ pub fnc value_index_hash(borrow Value value, borrow mut WireWorkBudget budget): 
   val int seed = Integer.mod(value.kind, 2147483647);
   if value.kind == 0 then return seed; fi
   if value.kind == 1 then return seed * 2 + (value.bool_value ? 1 : 0); fi
-  if value.kind == 2 then return checked_bytes_hash(rt borrow value.number_lexeme, rt mut borrow budget, seed); fi
-  if value.kind == 3 then return checked_bytes_hash(rt borrow value.string_value.bytes, rt mut borrow budget, seed); fi
+  if value.kind == 2 then return checked_bytes_hash(rt borrow value.number_lexeme, rt borrow mut budget, seed); fi
+  if value.kind == 3 then return checked_bytes_hash(rt borrow value.string_value.bytes, rt borrow mut budget, seed); fi
   if value.kind == 4 || value.kind == 7 then
-    return checked_bytes_hash(rt borrow value.bytes_value, rt mut borrow budget, seed);
+    return checked_bytes_hash(rt borrow value.bytes_value, rt borrow mut budget, seed);
   fi
   if value.kind == 5 then return Integer.mod(value.array_value.length, 2147483647); fi
   if value.kind == 6 then return Integer.mod(value.object_value.length, 2147483647); fi
@@ -425,7 +425,7 @@ pub fnc value_index_hash(borrow Value value, borrow mut WireWorkBudget budget): 
 }
 
 pub fnc text_index_hash(borrow Utf8Text text, borrow mut WireWorkBudget budget): int {
-  return checked_bytes_hash(rt borrow text.bytes, rt mut borrow budget, 0);
+  return checked_bytes_hash(rt borrow text.bytes, rt borrow mut budget, 0);
 }
 
 pub fnc index_find_checked(borrow mut WireHashIndex buckets, borrow mut WireWorkBudget budget, int hash, int after): int {
@@ -437,14 +437,14 @@ pub fnc index_find_checked(borrow mut WireHashIndex buckets, borrow mut WireWork
 }
 
 pub fnc value_deep_equal_checked(borrow Value left, borrow Value right, borrow mut WireWorkBudget budget): int {
-  return equal_bounded(rt borrow left, rt borrow right, rt mut borrow budget, 0);
+  return equal_bounded(rt borrow left, rt borrow right, rt borrow mut budget, 0);
 }
 
 // Compatibility bool API cannot silently turn exhausted comparisons into
 // inequality. Codec paths must migrate to the checked API before merge.
 pub fnc value_deep_equal(Value left, Value right): bool {
   val WireWorkBudget budget = new WireWorkBudget(8000000, 8000000);
-  val int result = value_deep_equal_checked(rt borrow left, rt borrow right, rt mut borrow budget);
+  val int result = value_deep_equal_checked(rt borrow left, rt borrow right, rt borrow mut budget);
   if result < 0 then
     val Result<bool, String> denied = Err("value equality resource budget exhausted");
     return denied.unwrap();
@@ -458,18 +458,18 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
   if left.kind != right.kind then return 0; fi
   if left.kind == 0 then return 1; fi
   if left.kind == 1 then return left.bool_value == right.bool_value ? 1 : 0; fi
-  if left.kind == 2 then return checked_bytes_equal(rt borrow left.number_lexeme, rt borrow right.number_lexeme, rt mut borrow budget); fi
-  if left.kind == 3 then return checked_bytes_equal(rt borrow left.string_value.bytes, rt borrow right.string_value.bytes, rt mut borrow budget); fi
+  if left.kind == 2 then return checked_bytes_equal(rt borrow left.number_lexeme, rt borrow right.number_lexeme, rt borrow mut budget); fi
+  if left.kind == 3 then return checked_bytes_equal(rt borrow left.string_value.bytes, rt borrow right.string_value.bytes, rt borrow mut budget); fi
   if left.kind == 4 || left.kind == 7 then
     if left.kind == 7 && left.extension_type != right.extension_type then return 0; fi
-    return checked_bytes_equal(rt borrow left.bytes_value, rt borrow right.bytes_value, rt mut borrow budget);
+    return checked_bytes_equal(rt borrow left.bytes_value, rt borrow right.bytes_value, rt borrow mut budget);
   fi
   if left.kind == 5 then
     if left.array_value.length != right.array_value.length then return 0; fi
     let int i = 0;
     loop do
       if i >= left.array_value.length then break; fi
-      val int status = equal_bounded(rt borrow left.array_value[i], rt borrow right.array_value[i], rt mut borrow budget, depth + 1);
+      val int status = equal_bounded(rt borrow left.array_value[i], rt borrow right.array_value[i], rt borrow mut budget, depth + 1);
       if status != 1 then return status; fi
       i = i + 1;
     done
@@ -487,7 +487,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     let int i = 0;
     loop do
       if i >= count then break; fi
-      val int hash = text_index_hash(rt borrow right.object_value[i].key, rt mut borrow budget);
+      val int hash = text_index_hash(rt borrow right.object_value[i].key, rt borrow mut budget);
       if hash < 0 || buckets.insert(hash) != i then return -1; fi
       used.add(false);
       i = i + 1;
@@ -495,20 +495,20 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     let int li = 0;
     loop do
       if li >= count then break; fi
-      val int hash = text_index_hash(rt borrow left.object_value[li].key, rt mut borrow budget);
+      val int hash = text_index_hash(rt borrow left.object_value[li].key, rt borrow mut budget);
       if hash < 0 then return -1; fi
       let int after = -1;
       let bool matched = false;
       loop do
-        val int ri = index_find_checked(rt mut borrow buckets, rt mut borrow budget, hash, after);
+        val int ri = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
         if ri == -2 then return -1; fi
         if ri == -1 then break; fi
         after = ri;
         if used[ri] then continue; fi
-        val int key_status = checked_bytes_equal(rt borrow left.object_value[li].key.bytes, rt borrow right.object_value[ri].key.bytes, rt mut borrow budget);
+        val int key_status = checked_bytes_equal(rt borrow left.object_value[li].key.bytes, rt borrow right.object_value[ri].key.bytes, rt borrow mut budget);
         if key_status < 0 then return -1; fi
         if key_status == 1 then
-          val int value_status = equal_bounded(rt borrow left.object_value[li].value, rt borrow right.object_value[ri].value, rt mut borrow budget, depth + 1);
+          val int value_status = equal_bounded(rt borrow left.object_value[li].value, rt borrow right.object_value[ri].value, rt borrow mut budget, depth + 1);
           if value_status < 0 then return -1; fi
           if value_status == 1 then
             used[ri] = true;
@@ -534,7 +534,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     let int i = 0;
     loop do
       if i >= count then break; fi
-      val int hash = value_index_hash(rt borrow right.map_value[i].key, rt mut borrow budget);
+      val int hash = value_index_hash(rt borrow right.map_value[i].key, rt borrow mut budget);
       if hash < 0 || buckets.insert(hash) != i then return -1; fi
       used.add(false);
       i = i + 1;
@@ -542,20 +542,20 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     let int li = 0;
     loop do
       if li >= count then break; fi
-      val int hash = value_index_hash(rt borrow left.map_value[li].key, rt mut borrow budget);
+      val int hash = value_index_hash(rt borrow left.map_value[li].key, rt borrow mut budget);
       if hash < 0 then return -1; fi
       let int after = -1;
       let bool matched = false;
       loop do
-        val int ri = index_find_checked(rt mut borrow buckets, rt mut borrow budget, hash, after);
+        val int ri = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
         if ri == -2 then return -1; fi
         if ri == -1 then break; fi
         after = ri;
         if used[ri] then continue; fi
-        val int key_status = equal_bounded(rt borrow left.map_value[li].key, rt borrow right.map_value[ri].key, rt mut borrow budget, depth + 1);
+        val int key_status = equal_bounded(rt borrow left.map_value[li].key, rt borrow right.map_value[ri].key, rt borrow mut budget, depth + 1);
         if key_status < 0 then return -1; fi
         if key_status == 1 then
-          val int value_status = equal_bounded(rt borrow left.map_value[li].value, rt borrow right.map_value[ri].value, rt mut borrow budget, depth + 1);
+          val int value_status = equal_bounded(rt borrow left.map_value[li].value, rt borrow right.map_value[ri].value, rt borrow mut budget, depth + 1);
           if value_status < 0 then return -1; fi
           if value_status == 1 then
             used[ri] = true;
@@ -578,9 +578,9 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
 pub fnc map_index_lookup_checked(borrow List<MapEntry> entries, borrow mut WireHashIndex buckets, borrow Value key, int hash, borrow mut WireWorkBudget budget): int {
   let int after = -1;
   loop do
-    val int found = index_find_checked(rt mut borrow buckets, rt mut borrow budget, hash, after);
+    val int found = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
     if found < 0 then return found; fi
-    val int status = value_deep_equal_checked(rt borrow entries[found].key, rt borrow key, rt mut borrow budget);
+    val int status = value_deep_equal_checked(rt borrow entries[found].key, rt borrow key, rt borrow mut budget);
     if status < 0 then return -2; fi
     if status == 1 then return found; fi
     after = found;
@@ -598,9 +598,9 @@ pub fnc map_keys_checked(borrow List<MapEntry> entries, borrow mut WireWorkBudge
   let int i = 0;
   loop do
     if i >= count then break; fi
-    val int hash = value_index_hash(rt borrow entries[i].key, rt mut borrow budget);
+    val int hash = value_index_hash(rt borrow entries[i].key, rt borrow mut budget);
     if hash < 0 then return -1; fi
-    val int found = map_index_lookup_checked(rt borrow entries, rt mut borrow buckets, rt borrow entries[i].key, hash, rt mut borrow budget);
+    val int found = map_index_lookup_checked(rt borrow entries, rt borrow mut buckets, rt borrow entries[i].key, hash, rt borrow mut budget);
     if found == -2 then return -1; fi
     if found >= 0 then return 0; fi
     if buckets.insert(hash) != i then return -1; fi
@@ -619,14 +619,14 @@ pub fnc object_keys_checked(borrow List<WireMember> members, borrow mut WireWork
   let int i = 0;
   loop do
     if i >= count then break; fi
-    val int hash = text_index_hash(rt borrow members[i].key, rt mut borrow budget);
+    val int hash = text_index_hash(rt borrow members[i].key, rt borrow mut budget);
     if hash < 0 then return -1; fi
     let int after = -1;
     loop do
-      val int found = index_find_checked(rt mut borrow buckets, rt mut borrow budget, hash, after);
+      val int found = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
       if found == -2 then return -1; fi
       if found == -1 then break; fi
-      val int status = checked_bytes_equal(rt borrow members[i].key.bytes, rt borrow members[found].key.bytes, rt mut borrow budget);
+      val int status = checked_bytes_equal(rt borrow members[i].key.bytes, rt borrow members[found].key.bytes, rt borrow mut budget);
       if status < 0 then return -1; fi
       if status == 1 then return 0; fi
       after = found;
@@ -715,7 +715,7 @@ pub fnc value_lookup(Value container, Value key): Result<Value, String> {
     loop do
       if i >= container.map_value.length then break; fi
       val int status = value_deep_equal_checked(
-        rt borrow container.map_value[i].key, rt borrow key, rt mut borrow budget
+        rt borrow container.map_value[i].key, rt borrow key, rt borrow mut budget
       );
       if status < 0 then return Err("map key comparison budget exhausted"); fi
       if status == 1 then return Ok(container.map_value[i].value); fi

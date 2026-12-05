@@ -822,7 +822,7 @@ fnc object_keys_unique(JsonWriter mut writer, borrow List<WireMember> members): 
     if i >= count then break; fi
     if !buckets.charge_work(1 + members[i].key.bytes.length) then return -1; fi
     val int hash = json_key_hash(rt borrow members[i].key);
-    val int found = member_index(rt borrow members, rt mut borrow buckets, rt borrow members[i].key, hash);
+    val int found = member_index(rt borrow members, rt borrow mut buckets, rt borrow members[i].key, hash);
     if found == -2 then return -1; fi
     if found >= 0 then return 0; fi
     if writer.key_storage_remaining < 2 then return -1; fi
@@ -957,7 +957,7 @@ fnc parse_object(JsonCursor mut cursor, int depth): Value {
       return value_object(members);
     fi
     val int hash = json_key_hash(rt borrow key);
-    let int existing = member_index(rt borrow members, rt mut borrow buckets, rt borrow key, hash);
+    let int existing = member_index(rt borrow members, rt borrow mut buckets, rt borrow key, hash);
     cursor.key_work_remaining = buckets.work_left();
     if existing == -2 then
       fail(cursor, "map_complexity_limit", "JSON key collision budget exhausted");

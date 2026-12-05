@@ -310,12 +310,12 @@ fnc decode_map(
       all_text_keys = false;
     fi
 
-    val int hash = value_index_hash(rt borrow key, rt mut borrow cursor.key_budget);
+    val int hash = value_index_hash(rt borrow key, rt borrow mut cursor.key_budget);
     if hash < 0 then
       cursor_fail(cursor, "map_complexity_limit", "MessagePack key hash budget exhausted");
       return value_map(entries);
     fi
-    let int existing = map_index_lookup_checked(rt borrow entries, rt mut borrow buckets, rt borrow key, hash, rt mut borrow cursor.key_budget);
+    let int existing = map_index_lookup_checked(rt borrow entries, rt borrow mut buckets, rt borrow key, hash, rt borrow mut cursor.key_budget);
     if existing == -2 then
       cursor_fail(cursor, "map_complexity_limit", "MessagePack key comparison budget exhausted");
       return value_map(entries);
@@ -904,7 +904,7 @@ fnc encode_value(
   fi
 
   if value.kind == 6 then
-    val int unique = object_keys_checked(rt borrow value.object_value, rt mut borrow writer.key_budget);
+    val int unique = object_keys_checked(rt borrow value.object_value, rt borrow mut writer.key_budget);
     if unique < 0 then
       writer_fail(writer, "map_complexity_limit", "MessagePack key index budget exhausted");
       return;
@@ -937,7 +937,7 @@ fnc encode_value(
   fi
 
   if value.kind == 8 then
-    val int unique = map_keys_checked(rt borrow value.map_value, rt mut borrow writer.key_budget);
+    val int unique = map_keys_checked(rt borrow value.map_value, rt borrow mut writer.key_budget);
     if unique < 0 then
       writer_fail(writer, "map_complexity_limit", "MessagePack key index budget exhausted");
       return;
