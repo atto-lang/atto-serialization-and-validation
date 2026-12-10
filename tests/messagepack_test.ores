@@ -14,6 +14,12 @@ fnc require_truncated_container(List<int> input): void {
   return;
 }
 
+fnc require_messagepack_error(List<int> input, String expected_code): void {
+  val DecodeAttempt result = imports::decode_messagepack_attempt(input, imports::default_decode_options());
+  imports::require_int(result.status, 2, "malformed MessagePack must reject");
+  imports::require_true(result.error.code == expected_code, "MessagePack DecodeError.code mismatch");
+}
+
 pub fnc run_messagepack_tests(): void {
   val Result<DecodedValue, DecodeError> composite_dup = imports::decode(new List<int>(130,145,1,2,145,1,3), imports::default_decode_options());
   imports::require_true(composite_dup.is_err(), "equal composite keys must reject");
@@ -212,6 +218,190 @@ pub fnc run_messagepack_tests(): void {
     tiny_input
   );
   imports::require_true(input_limited.is_err(), "MessagePack max_input_bytes must fail closed");
+
+
+  // Security regression matrix: truncated structures and length-prefix bombs.
+  // These inputs must reject before any oversized container allocation.
+  val Result<DecodedValue, DecodeError> truncated_fixarray = imports::decode(
+    new List<int>(146, 1),
+    imports::default_decode_options()
+  );
+  imports::require_true(truncated_fixarray.is_err(), "MessagePack truncated fixarray must reject");
+
+  val Result<DecodedValue, DecodeError> truncated_fixmap = imports::decode(
+    new List<int>(129, 161, 97),
+    imports::default_decode_options()
+  );
+  imports::require_true(truncated_fixmap.is_err(), "MessagePack missing fixmap value must reject");
+
+  val Result<DecodedValue, DecodeError> truncated_ext8 = imports::decode(
+    new List<int>(199, 3, 1, 9, 8),
+    imports::default_decode_options()
+  );
+  imports::require_true(truncated_ext8.is_err(), "MessagePack truncated ext8 payload must reject");
+
+  val Result<DecodedValue, DecodeError> overlong_utf8 = imports::decode(
+    new List<int>(217, 2, 192, 175),
+    imports::default_decode_options()
+  );
+  imports::require_true(overlong_utf8.is_err(), "MessagePack non-shortest UTF-8 must reject");
+
+  val Result<DecodedValue, DecodeError> reserved_marker = imports::decode(
+    new List<int>(193),
+    imports::default_decode_options()
+  );
+  imports::require_true(reserved_marker.is_err(), "MessagePack reserved C1 marker must reject");
+
+  val Result<DecodedValue, DecodeError> array32_bomb = imports::decode(
+    new List<int>(221, 255, 255, 255, 255),
+    imports::default_decode_options()
+  );
+  imports::require_true(array32_bomb.is_err(), "MessagePack array32 length bomb must reject");
+
+  val Result<DecodedValue, DecodeError> map32_bomb = imports::decode(
+    new List<int>(223, 255, 255, 255, 255),
+    imports::default_decode_options()
+  );
+  imports::require_true(map32_bomb.is_err(), "MessagePack map32 length bomb must reject");
+
+  val Result<DecodedValue, DecodeError> truncated_str32_header = imports::decode(
+    new List<int>(219, 0, 0),
+    imports::default_decode_options()
+  );
+  imports::require_true(truncated_str32_header.is_err(), "MessagePack truncated str32 header must reject");
+
+  // Declared collection sizes below the configured entry limit still cannot
+  // exceed the minimum encoded bytes remaining in the guest input.
+  val Result<DecodedValue, DecodeError> array32_under_limit_but_truncated = imports::decode(
+    new List<int>(221, 0, 0, 255, 255),
+    imports::default_decode_options()
+  );
+  imports::require_true(
+    array32_under_limit_but_truncated.is_err(),
+    "MessagePack array32 with plausible count but no elements must reject"
+  );
+
+  val Result<DecodedValue, DecodeError> map32_under_limit_but_truncated = imports::decode(
+    new List<int>(223, 0, 0, 255, 255),
+    imports::default_decode_options()
+  );
+  imports::require_true(
+    map32_under_limit_but_truncated.is_err(),
+    "MessagePack map32 with plausible count but no pairs must reject"
+  );
+
+  val Result<DecodedValue, DecodeError> array16_one_short = imports::decode(
+    new List<int>(220, 0, 2, 1),
+    imports::default_decode_options()
+  );
+  imports::require_true(array16_one_short.is_err(), "MessagePack array16 count must fit actual bytes");
+
+  val Result<DecodedValue, DecodeError> map16_one_short = imports::decode(
+    new List<int>(222, 0, 2, 1, 2),
+    imports::default_decode_options()
+  );
+  imports::require_true(map16_one_short.is_err(), "MessagePack map16 pair count must fit actual bytes");
+
+  // Positive neighbors prove the preflight preserves valid collection headers.
+  val Result<DecodedValue, DecodeError> array16_exact = imports::decode(
+    new List<int>(220, 0, 2, 1, 2),
+    imports::default_decode_options()
+  );
+  imports::require_true(!array16_exact.is_err(), "MessagePack complete array16 must still decode");
+  val DecodedValue array16_decoded = array16_exact.unwrap();
+  imports::require_int(array16_decoded.value.array_value.length, 2, "MessagePack array16 length");
+  imports::require_int(array16_decoded.value.array_value[0].kind, 2, "MessagePack array16 first integer kind");
+  imports::require_int(array16_decoded.value.array_value[0].number_lexeme[0], 49, "MessagePack array16 first value");
+  imports::require_int(array16_decoded.value.array_value[1].kind, 2, "MessagePack array16 second integer kind");
+  imports::require_int(array16_decoded.value.array_value[1].number_lexeme[0], 50, "MessagePack array16 second value");
+
+  val Result<DecodedValue, DecodeError> map16_exact = imports::decode(
+    new List<int>(222, 0, 1, 1, 2),
+    imports::default_decode_options()
+  );
+  imports::require_true(!map16_exact.is_err(), "MessagePack complete map16 must still decode");
+  val DecodedValue map16_decoded = map16_exact.unwrap();
+  imports::require_int(map16_decoded.value.kind, 8, "MessagePack map16 general map kind");
+  imports::require_int(map16_decoded.value.map_value.length, 1, "MessagePack map16 length");
+  imports::require_int(map16_decoded.value.map_value[0].key.kind, 2, "MessagePack map16 key integer kind");
+  imports::require_int(map16_decoded.value.map_value[0].key.number_lexeme[0], 49, "MessagePack map16 key");
+  imports::require_int(map16_decoded.value.map_value[0].value.kind, 2, "MessagePack map16 value integer kind");
+  imports::require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50, "MessagePack map16 value");
+
+  // Exercise the same exact vectors through the native typed diagnostic API.
+  require_messagepack_error(new List<int>(146, 1), "unexpected_eof");
+  require_messagepack_error(new List<int>(129, 161, 97), "unexpected_eof");
+  require_messagepack_error(new List<int>(199, 3, 1, 9, 8), "unexpected_eof");
+  require_messagepack_error(new List<int>(217, 2, 192, 175), "invalid_utf8");
+  require_messagepack_error(new List<int>(193), "reserved_marker");
+  require_messagepack_error(new List<int>(221, 255, 255, 255, 255), "array_limit");
+  require_messagepack_error(new List<int>(223, 255, 255, 255, 255), "map_limit");
+  require_messagepack_error(new List<int>(219, 0, 0), "unexpected_eof");
+  require_messagepack_error(new List<int>(221, 0, 0, 255, 255), "unexpected_eof");
+  require_messagepack_error(new List<int>(223, 0, 0, 255, 255), "unexpected_eof");
+  require_messagepack_error(new List<int>(220, 0, 2, 1), "unexpected_eof");
+  require_messagepack_error(new List<int>(222, 0, 2, 1, 2), "unexpected_eof");
+
+  // Resource-policy boundaries are independent of input-buffer truncation.
+  val DecodeOptions one_array_entry = new DecodeOptions(
+    0, false, 128, 64, 64, 64, 64, 1, 16
+  );
+  val Result<DecodedValue, DecodeError> array_limit = imports::decode(
+    new List<int>(146, 1, 2),
+    one_array_entry
+  );
+  imports::require_true(array_limit.is_err(), "MessagePack array count must be checked against max_array_entries");
+
+  val DecodeOptions one_map_entry = new DecodeOptions(
+    0, false, 128, 64, 64, 64, 64, 16, 1
+  );
+  val Result<DecodedValue, DecodeError> map_limit = imports::decode(
+    new List<int>(130, 1, 2, 3, 4),
+    one_map_entry
+  );
+  imports::require_true(map_limit.is_err(), "MessagePack map count must be checked against max_map_entries");
+
+  val DecodeOptions one_binary_byte = new DecodeOptions(
+    0, false, 128, 64, 64, 1, 64, 16, 16
+  );
+  val Result<DecodedValue, DecodeError> binary_limit = imports::decode(
+    new List<int>(196, 2, 1, 2),
+    one_binary_byte
+  );
+  imports::require_true(binary_limit.is_err(), "MessagePack binary length must be checked before copying");
+
+  val Result<DecodedValue, DecodeError> extension_limit = imports::decode(
+    new List<int>(199, 2, 7, 1, 2),
+    one_binary_byte
+  );
+  imports::require_true(extension_limit.is_err(), "MessagePack extension length must be checked before reading type or payload");
+
+  val Result<DecodedValue, DecodeError> binary32_header_truncated = imports::decode(
+    new List<int>(198, 0, 0),
+    imports::default_decode_options()
+  );
+  imports::require_true(binary32_header_truncated.is_err(), "MessagePack truncated bin32 header must reject");
+
+  val Result<DecodedValue, DecodeError> extension32_header_truncated = imports::decode(
+    new List<int>(201, 0, 0, 0),
+    imports::default_decode_options()
+  );
+  imports::require_true(extension32_header_truncated.is_err(), "MessagePack truncated ext32 header must reject");
+
+  val Result<DecodedValue, DecodeError> extension32_bomb = imports::decode(
+    new List<int>(201, 255, 255, 255, 255),
+    one_binary_byte
+  );
+  imports::require_true(extension32_bomb.is_err(), "MessagePack ext32 length bomb must reject before type or payload read");
+
+  val DecodeOptions one_string_byte = new DecodeOptions(
+    0, false, 128, 64, 1, 64, 64, 16, 16
+  );
+  val Result<DecodedValue, DecodeError> string32_limit = imports::decode(
+    new List<int>(219, 0, 0, 0, 2),
+    one_string_byte
+  );
+  imports::require_true(string32_limit.is_err(), "MessagePack str32 declared length must obey max_string_bytes before payload read");
 
   return;
 }

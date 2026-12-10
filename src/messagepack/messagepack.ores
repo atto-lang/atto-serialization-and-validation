@@ -280,7 +280,8 @@ fnc decode_map(
   fi
 
   // Preflight before allocating the collision index. Two bytes minimum per pair.
-  if count + count > cursor.input.length - cursor.index then
+  // Divide instead of doubling an untrusted count to avoid overflow.
+  if count > (cursor.input.length - cursor.index) / 2 then
     cursor_fail(cursor, "unexpected_eof", "truncated MessagePack map");
     return value_map(entries);
   fi

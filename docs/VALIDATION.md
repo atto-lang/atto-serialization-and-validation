@@ -21,6 +21,38 @@ Each validation error should carry:
 
 Do not retain entire untrusted payloads in error objects.
 
+## Restricted email shape admission
+
+`is_email` and `zorde_email()` recognize a conservative ASCII dot-atom
+local part and DNS-like hostname labels, each limited to 63 bytes. Dot atoms
+must not contain unsupported punctuation or leading, trailing or repeated
+dots. Quoted local parts, internationalized mailboxes and complete RFC email
+syntax are out of scope. Validation is **not** proof of mailbox ownership,
+deliverability or authorization.
+
+## Direct validator request-work budgets
+
+Standalone `is_email` and `is_url` calls first reject over-budget byte
+sequences (**254** and **8,192 bytes** respectively), before any full-buffer
+ASCII scan. This is required even for caller-created dynamic values that
+have bypassed document decoder/graph preflight budgets. Checks are deliberately
+sequential, not dependent on compiler short-circuit evaluation.
+The limits are request-work bounds, not sender identity, URL destination
+authorization, DNS validation, or immutable type proofs.
+
+## Restricted HTTP(S) URL authority admission
+
+The `is_url`/`zorde_url` checker recognizes only an explicitly
+restricted ASCII absolute HTTP(S) URL shape. It rejects userinfo,
+backslashes, ambiguous/empty authority, malformed DNS-like host labels,
+noncanonical bracketed IPv6, unsupported IPv6 zone or dotted tails, and
+non-numeric/zero/out-of-range ports. Host labels have a 63-byte limit,
+DNS-like hostnames a 253-byte limit, and total input a 8,192-byte limit.
+Any syntactically accepted URL remains untrusted: this is not a complete
+RFC 3986/WHATWG parser, IP address authorization, DNS pinning, or SSRF
+protection. Consumers must apply separate URL normalization, destination
+allowlists and post-DNS resolution IP/routing policies.
+
 ## Core rules
 
 Presence:
@@ -131,6 +163,23 @@ Error reports are bounded by `ValidationOptions.max_errors`, and validation erro
 
 Pattern/regex engines, custom validator registries, cross-field rules, and compiler-generated nested typed validators remain integration work. They should lower into the same `ValidationReport` model instead of creating format-specific validation systems.
 
+
+## Object-schema builder ownership
+
+`object_schema(fields, reject_unknown_fields)` snapshots the caller-supplied
+field collection and each field's UTF-8 key-byte list. Mutating the original
+builder list or key buffers afterward must not change which field the schema
+requires. The constructor checks the field-count and per-key byte limits
+**before** copying. Over-limit input yields an invalid-schema sentinel;
+it must never become an empty, weakened, or partially copied usable schema.
+
+This is builder-input detachment, **not** an immutable schema or a trusted
+validation proof. `ObjectSchema.fields` and its nested lists remain publicly
+mutable, and the dynamic `Result<Value, ValidationReport>` still contains a
+mutable `Value`. Do not share mutable schemas between actors or cache
+validation successes as `Valid<T, SchemaId>`. Compiler-backed ownership,
+deep freezing, nominal authority, and complete wire-graph verification are
+separate release gates.
 
 ## Oreslang `with` numeric refinement integration (staged exact-int kernel)
 
