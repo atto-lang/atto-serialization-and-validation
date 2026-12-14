@@ -126,7 +126,37 @@ fnc check_exact_key_collision(): void {
   return;
 }
 
+// Port occurrence and strict key pre-admission semantics from the metered
+// cursor stack (#64/#68) without replacing the scalar WireHashIndex.
+fnc check_key_admission_order(): void {
+  val DecodeAttempt strict = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(0,false,8,256,64,64,16,16,2));
+  imports::require_int(strict.status, 2, "strict duplicate before child");
+  imports::require_true(strict.error.code == "duplicate_key", "strict duplicate priority");
+  imports::require_int(strict.consumed, 16, "strict duplicate consumes no child");
+  imports::require_int(strict.value.kind, 0, "strict duplicate publishes no value");
+  val DecodeAttempt first_partial = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_partial.status, 1, "first-wins validates discarded child");
+  imports::require_int(first_partial.value.kind, 0, "first partial publishes no root");
+  val DecodeAttempt last_partial = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_partial.status, 1, "last-wins validates replacement child");
+  imports::require_int(last_partial.value.kind, 0, "last partial publishes no root");
+  val DecodeAttempt first_exact = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,125), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_exact.status, 0, "first-wins exact occurrence limit");
+  imports::require_int(first_exact.value.object_value[0].value.number_lexeme[0], 49, "first-wins retained first");
+  val DecodeAttempt last_exact = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,125), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_exact.status, 0, "last-wins exact occurrence limit");
+  imports::require_int(last_exact.value.object_value[0].value.number_lexeme[0], 50, "last-wins retained last");
+  val DecodeAttempt first_over = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,44,34,97,34,58,51,125), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_over.status, 2, "first-wins cannot evade occurrence limit");
+  imports::require_true(first_over.error.code == "map_limit", "first over diagnostic");
+  val DecodeAttempt last_over = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,44,34,97,34,58,51,125), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_over.status, 2, "last-wins cannot evade occurrence limit");
+  imports::require_true(last_over.error.code == "map_limit", "last over diagnostic");
+  return;
+}
+
 pub fnc run_json_tests(): void {
+  check_key_admission_order();
   check_exact_key_collision();
   check_nested_aggregate_wire_roundtrips();
   check_ascii_json_grammar();
