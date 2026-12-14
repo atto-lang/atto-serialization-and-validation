@@ -57,7 +57,7 @@ fn exact_native_log_admission_controls() {
     let mut count = 0;
     for label in ["fresh", "regular", "fifo", "symlink", "dangling", "hardlink",
                   "alias", "public", "nonzero", "large"] {
-        let dir = base.join(label);
+        let dir = base.join(format!("case-{label}"));
         fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let log = dir.join(LOG);
         let protected = base.join(format!("{label}-protected"));
