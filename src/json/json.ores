@@ -926,12 +926,7 @@ fnc parse_object(borrow mut JsonCursor cursor, int depth): Value {
       return value_object(members);
     fi
 
-    skip_whitespace(rt mut borrow cursor);
-    let Value field_value = parse_value(rt mut borrow cursor, depth + 1);
-    if cursor.failed || cursor.incomplete then
-      return value_object(members);
-    fi
-
+    // Admit key identity and shared work before recursively decoding its value.
     val ValueHashAttempt key_hash = text_hash_with_fuel(rt borrow key, cursor.key_fuel);
     if !key_hash.completed then
       fail(rt mut borrow cursor, "key_work_limit", "JSON object key hashing budget exhausted");
@@ -943,11 +938,21 @@ fnc parse_object(borrow mut JsonCursor cursor, int depth): Value {
       fail(rt mut borrow cursor, "key_work_limit", "JSON object key comparison budget exhausted");
       return value_object(members);
     fi
+    if existing >= 0 && cursor.options.duplicate_key_policy == 0 then
+      fail(rt mut borrow cursor, "duplicate_key", "duplicate JSON object key");
+      return value_object(members);
+    fi
+
+    // Permissive policies still validate and charge every discarded or
+    // replacement value. Nested decoding shares the same work budget.
+    skip_whitespace(rt mut borrow cursor);
+    let Value field_value = parse_value(rt mut borrow cursor, depth + 1);
+    if cursor.failed || cursor.incomplete then
+      return value_object(members);
+    fi
+
     if existing >= 0 then
-      if cursor.options.duplicate_key_policy == 0 then
-        fail(rt mut borrow cursor, "duplicate_key", "duplicate JSON object key");
-        return value_object(members);
-      elseif cursor.options.duplicate_key_policy == 2 then
+      if cursor.options.duplicate_key_policy == 2 then
         members[existing] = new WireMember(key, field_value);
       fi
       // first_wins intentionally does not append or replace.

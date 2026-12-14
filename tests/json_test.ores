@@ -2,10 +2,10 @@ import fnc require_true, require_int from './assert';
 
 import class Value, Utf8Text, WireMember from '../src/core/value';
 import fnc bytes_equal, value_deep_equal, value_lookup_path, value_string, value_int, value_array, int_to_decimal_bytes from '../src/core/value';
-import class DecodeOptions, EncodeOptions, DecodeError, EncodeError, DecodedValue, DecodeStep from '../src/core/options';
+import class DecodeOptions, EncodeOptions, DecodeError, EncodeError, DecodedValue, DecodeStep, DecodeAttempt from '../src/core/options';
 import fnc default_decode_options, default_encode_options from '../src/core/options';
 import class JsonIncrementalDecoder from '../src/json/json';
-import fnc decode, decode_default, encode, new_incremental_decoder from '../src/json/json';
+import fnc decode, decode_default, decode_attempt, encode, new_incremental_decoder from '../src/json/json';
 import fnc utf8_is_valid, utf8_codepoint_count from '../src/core/utf8';
 
 // Freshly decoded fixtures ensure no ownership transfer of one nested Value
@@ -98,6 +98,27 @@ fnc duplicate_occurrence_options(int policy): DecodeOptions {
 }
 
 pub fnc run_json_tests(): void {
+  // An escaped-equivalent duplicate is terminal before its value is
+  // inspected, even if that value would otherwise need more input.
+  val DecodeAttempt strict_duplicate = decode_attempt(
+    new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91),
+    duplicate_occurrence_options(0));
+  require_int(strict_duplicate.status, 2, "strict duplicate is terminal");
+  require_true(strict_duplicate.error.code == "duplicate_key",
+    "strict duplicate refused before incomplete value");
+  require_int(strict_duplicate.consumed, 16, "duplicate value remains unconsumed");
+  require_int(strict_duplicate.value.kind, 0, "strict refusal publishes no value");
+  val DecodeAttempt first_incomplete = decode_attempt(
+    new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91),
+    duplicate_occurrence_options(1));
+  require_int(first_incomplete.status, 1, "first-wins still validates discarded value");
+  require_int(first_incomplete.value.kind, 0, "first-wins partial frame publishes no value");
+  val DecodeAttempt last_incomplete = decode_attempt(
+    new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91),
+    duplicate_occurrence_options(2));
+  require_int(last_incomplete.status, 1, "last-wins still validates replacement value");
+  require_int(last_incomplete.value.kind, 0, "last-wins partial frame publishes no value");
+
   require_true(!decode_default(json_nested_node_wire(false)).is_err(),
     "JSON exact cumulative node count across nested arrays");
   require_true(decode_default(json_nested_node_wire(true)).is_err(),
