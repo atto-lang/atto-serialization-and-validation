@@ -1,0 +1,52 @@
+; Logical cursor pre-admission with a 64-bit unsigned offset.
+; This proves arithmetic transitions, not Rust code refinement.
+(set-logic QF_BV)
+(declare-const pos (_ BitVec 64))
+(declare-const len (_ BitVec 64))
+(declare-const n (_ BitVec 64))
+(define-fun valid () Bool (bvule pos len))
+(define-fun admit () Bool (and valid (bvule n (bvsub len pos))))
+(define-fun next () (_ BitVec 64) (ite admit (bvadd pos n) pos))
+; Admission cannot overflow the offset or exceed the input.
+(push)
+(assert admit)
+(assert (or (bvult (bvadd pos n) pos) (bvugt (bvadd pos n) len)))
+(check-sat)
+(pop)
+; Rejected read leaves the cursor unchanged.
+(push)
+(assert (not admit))
+(assert (distinct next pos))
+(check-sat)
+(pop)
+; Any admitted positive length makes forward progress.
+(push)
+(assert (and admit (distinct n (_ bv0 64))))
+(assert (bvule next pos))
+(check-sat)
+(pop)
+; Successful fixed-width eight-byte read requires eight bytes remaining.
+(push)
+(assert (and admit (= n (_ bv8 64))))
+(assert (bvult (bvsub len pos) (_ bv8 64)))
+(check-sat)
+(pop)
+; Unsigned wire integers fitting signed i64 have a clear high bit.
+(push)
+(assert (bvule n #x7fffffffffffffff))
+(assert (= ((_ extract 63 63) n) #b1))
+(check-sat)
+(pop)
+; Defect: unchecked wrapped addition appears to be within the input.
+(push)
+(assert valid)
+(assert (bvule (bvadd pos n) len))
+(assert (bvult (bvadd pos n) pos))
+(check-sat)
+(pop)
+; Defect: unchecked unsigned-to-signed conversion can become negative.
+(push)
+(assert (= n #x8000000000000000))
+(assert (bvslt n (_ bv0 64)))
+(check-sat)
+(pop)
