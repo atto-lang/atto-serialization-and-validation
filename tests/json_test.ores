@@ -22,7 +22,47 @@ fnc new_nested_json_root(): Value {
   return decoded.unwrap().value;
 }
 
+// Golden wire witnesses for nested aggregate serialization. This is the
+// dynamic codec path, not proof of direct compiler-generated typed decoding.
+fnc check_nested_aggregate_wire_roundtrips(): void {
+  // {"foo":{"hi":5,"bar":{"m":3,"a":{"b":7}}}}
+  val Result<DecodedValue, DecodeError> nested_0 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125));
+  imports::require_true(!nested_0.is_err(), "nested aggregate 0 must decode");
+  val Result<List<int>, EncodeError> encoded_0 = imports::encode(nested_0.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_0.is_err(), "nested aggregate 0 must encode");
+  imports::require_true(imports::bytes_equal(encoded_0.unwrap(), new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125)), "nested aggregate 0 exact golden bytes");
+
+  // {"items":[{"x":[0,true,null,{},[]]},{"x":[-7]}]}
+  val Result<DecodedValue, DecodeError> nested_1 = imports::decode_default(new List<int>(123, 34, 105, 116, 101, 109, 115, 34, 58, 91, 123, 34, 120, 34, 58, 91, 48, 44, 116, 114, 117, 101, 44, 110, 117, 108, 108, 44, 123, 125, 44, 91, 93, 93, 125, 44, 123, 34, 120, 34, 58, 91, 45, 55, 93, 125, 93, 125));
+  imports::require_true(!nested_1.is_err(), "nested aggregate 1 must decode");
+  val Result<List<int>, EncodeError> encoded_1 = imports::encode(nested_1.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_1.is_err(), "nested aggregate 1 must encode");
+  imports::require_true(imports::bytes_equal(encoded_1.unwrap(), new List<int>(123, 34, 105, 116, 101, 109, 115, 34, 58, 91, 123, 34, 120, 34, 58, 91, 48, 44, 116, 114, 117, 101, 44, 110, 117, 108, 108, 44, 123, 125, 44, 91, 93, 93, 125, 44, 123, 34, 120, 34, 58, 91, 45, 55, 93, 125, 93, 125)), "nested aggregate 1 exact golden bytes");
+
+  // {"a":{"b":{"c":{"d":[]}}}}
+  val Result<DecodedValue, DecodeError> nested_2 = imports::decode_default(new List<int>(123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 123, 34, 99, 34, 58, 123, 34, 100, 34, 58, 91, 93, 125, 125, 125, 125));
+  imports::require_true(!nested_2.is_err(), "nested aggregate 2 must decode");
+  val Result<List<int>, EncodeError> encoded_2 = imports::encode(nested_2.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_2.is_err(), "nested aggregate 2 must encode");
+  imports::require_true(imports::bytes_equal(encoded_2.unwrap(), new List<int>(123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 123, 34, 99, 34, 58, 123, 34, 100, 34, 58, 91, 93, 125, 125, 125, 125)), "nested aggregate 2 exact golden bytes");
+
+  // [{},[],{"a":[{},[]]}]
+  val Result<DecodedValue, DecodeError> nested_3 = imports::decode_default(new List<int>(91, 123, 125, 44, 91, 93, 44, 123, 34, 97, 34, 58, 91, 123, 125, 44, 91, 93, 93, 125, 93));
+  imports::require_true(!nested_3.is_err(), "nested aggregate 3 must decode");
+  val Result<List<int>, EncodeError> encoded_3 = imports::encode(nested_3.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_3.is_err(), "nested aggregate 3 must encode");
+  imports::require_true(imports::bytes_equal(encoded_3.unwrap(), new List<int>(91, 123, 125, 44, 91, 93, 44, 123, 34, 97, 34, 58, 91, 123, 125, 44, 91, 93, 93, 125, 93)), "nested aggregate 3 exact golden bytes");
+  val Result<DecodedValue, DecodeError> denied_0 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 44, 34, 92, 117, 48, 48, 54, 50, 34, 58, 56, 125, 125, 125, 125));
+  imports::require_true(denied_0.is_err(), "nested malformed aggregate 0 must reject");
+  val Result<DecodedValue, DecodeError> denied_1 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125));
+  imports::require_true(denied_1.is_err(), "nested malformed aggregate 1 must reject");
+  val Result<DecodedValue, DecodeError> denied_2 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125, 32, 110, 117, 108, 108));
+  imports::require_true(denied_2.is_err(), "nested malformed aggregate 2 must reject");
+  return;
+}
+
 pub fnc run_json_tests(): void {
+  check_nested_aggregate_wire_roundtrips();
   val DecodeAttempt incomplete_object = imports::decode_attempt(new List<int>(123), imports::default_decode_options());
   imports::require_int(incomplete_object.status, 1, "opening object requires more input, not resource failure");
   val DecodeAttempt empty_object = imports::decode_attempt(new List<int>(123,125), new DecodeOptions(0,false,128,64,64,64,64,16,0));
