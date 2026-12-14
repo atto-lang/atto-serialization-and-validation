@@ -99,6 +99,24 @@ fn check(t:&Temp)->Result<(),String>{verify(&t.0,&"a".repeat(40),&"b".repeat(40)
     }
     write(&t,&baseline);check(&t).unwrap();
 }
+#[test]fn duplicate_job_identity_is_rejected_even_with_matching_url(){
+    let t=Temp::new();let mut data=synthetic();
+    let duplicate=data[0]["job_id"].as_u64().unwrap();
+    let run=data[1]["run_url"].as_str().unwrap().to_owned();
+    data[1]["job_id"]=json!(duplicate);
+    data[1]["job_url"]=json!(format!("{run}/job/{duplicate}"));
+    write(&t,&data);
+    assert!(check(&t).unwrap_err().contains("job ID reused by another backend"));
+}
+#[test]fn noncanonical_url_authority_is_rejected_even_with_matching_job_url(){
+    let t=Temp::new();let mut data=synthetic();
+    let run="https://github.com:444/synthetic/host-only/actions/runs/1";
+    let job=data[1]["job_id"].as_u64().unwrap();
+    data[1]["run_url"]=json!(run);
+    data[1]["job_url"]=json!(format!("{run}/job/{job}"));
+    write(&t,&data);
+    assert!(check(&t).unwrap_err().contains("noncanonical GitHub run URL"));
+}
 #[test]fn hardlinked_receipt_refused(){
     let t=Temp::new();let external=Temp::new();write(&t,&synthetic());
     fs::hard_link(t.0.join("llvm.json"),external.0.join("alias")).unwrap();

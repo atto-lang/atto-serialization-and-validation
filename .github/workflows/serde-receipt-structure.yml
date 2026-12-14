@@ -1,10 +1,10 @@
 name: Serde receipt structure host tests
 on:
   pull_request:
-    paths: ['fixtures/serde/adversarial-v1.json','src/serde_receipts.rs','src/bin/verify-serde-receipts.rs','src/lib.rs','tests/serde_receipts.rs','Cargo.toml','Cargo.lock','.github/workflows/serde-receipt-structure.yml']
+    paths: ['fixtures/serde/adversarial-v1.json','src/serde_receipts.rs','src/bin/verify-serde-receipts.rs','src/lib.rs','tests/serde_receipts.rs','scripts/verify-serde-receipts.py','tests/source_free/test_serde_receipt_gate.py','Cargo.toml','Cargo.lock','.github/workflows/serde-receipt-structure.yml']
   push:
     branches: [main]
-    paths: ['fixtures/serde/adversarial-v1.json','src/serde_receipts.rs','src/bin/verify-serde-receipts.rs','src/lib.rs','tests/serde_receipts.rs','Cargo.toml','Cargo.lock','.github/workflows/serde-receipt-structure.yml']
+    paths: ['fixtures/serde/adversarial-v1.json','src/serde_receipts.rs','src/bin/verify-serde-receipts.rs','src/lib.rs','tests/serde_receipts.rs','scripts/verify-serde-receipts.py','tests/source_free/test_serde_receipt_gate.py','Cargo.toml','Cargo.lock','.github/workflows/serde-receipt-structure.yml']
 permissions:
   contents: read
 jobs:
