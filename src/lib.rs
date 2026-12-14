@@ -121,3 +121,77 @@ pub mod serde_receipts;
 pub mod native_input_manifest;
 
 pub mod native_receipt;
+
+#[cfg(test)]
+mod strict_json_grammar_reference {
+    // Host serde_json and the existing duplicate-rejecting Unique visitor,
+    // never native Atto guest evidence. The byte-identical shared corpus is
+    // pinned to atto-platform-conformance #2074.
+    use super::Unique;
+    use serde::Deserialize;
+    use serde_json::Value;
+    use std::collections::BTreeSet;
+
+    const CORPUS: &[u8] = include_bytes!("../fixtures/serde/strict-json-grammar-v1.json");
+
+    fn unhex(hex: &str) -> Vec<u8> {
+        assert!(!hex.is_empty() && hex.len() % 2 == 0);
+        assert!(hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        (0..hex.len()).step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect()
+    }
+
+    fn decode_strict(raw: &[u8]) -> Result<Value, serde_json::Error> {
+        let mut de = serde_json::Deserializer::from_slice(raw);
+        let result = Unique::deserialize(&mut de)?.0;
+        de.end()?;
+        Ok(result)
+    }
+
+    #[test]
+    fn exact_portable_strict_json_grammar_vectors() {
+        let corpus = decode_strict(CORPUS).unwrap();
+        assert_eq!(corpus["contract"], "strict-json-grammar-v1");
+        assert_eq!(corpus["status"], "CANDIDATE_GUEST_NOT_EXECUTED");
+        let rows = corpus["cases"].as_array().unwrap();
+        let mut ids = BTreeSet::new();
+        let mut accepted = 0;
+        let mut rejected = 0;
+        for row in rows {
+            let id = row["id"].as_str().unwrap();
+            assert!(ids.insert(id), "duplicate case {id}");
+            let raw = unhex(row["input_hex"].as_str().unwrap());
+            let actual = decode_strict(&raw);
+            match row["expected"].as_str().unwrap() {
+                "accept" => {
+                    let value = actual.unwrap_or_else(|err| panic!("{id}: {err}"));
+                    assert_eq!(serde_json::to_vec(&value).unwrap(),
+                        unhex(row["canonical_hex"].as_str().unwrap()), "{id}");
+                    accepted += 1;
+                }
+                "reject" => {
+                    assert!(row.get("canonical_hex").is_none(), "{id}");
+                    let error = actual.expect_err(id);
+                    if id == "escaped_duplicate" {
+                        // Ordinary JSON materialization would silently overwrite.
+                        assert!(serde_json::from_slice::<Value>(&raw).is_ok());
+                        assert!(error.to_string().contains("duplicate property"), "{id}: {error}");
+                    } else {
+                        // Prove lexical failure independently of Unique's policy
+                        // against contract-specific floating-point values.
+                        assert!(serde_json::from_slice::<Value>(&raw).is_err(), "{id}");
+                    }
+                    rejected += 1;
+                }
+                other => panic!("unknown expectation {other}"),
+            }
+        }
+        assert_eq!((accepted, rejected), (5, 7));
+        assert_eq!(ids, BTreeSet::from([
+            "arabic_digit", "fraction_digit", "exponent_digit", "fullwidth_digit",
+            "arabic_hex", "fullwidth_hex", "escaped_duplicate", "number",
+            "arabic_string", "ascii_escape", "lower_hex", "upper_hex",
+        ]));
+    }
+}
