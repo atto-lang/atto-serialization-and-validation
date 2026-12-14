@@ -61,8 +61,54 @@ fnc check_nested_aggregate_wire_roundtrips(): void {
   return;
 }
 
+// Shared strict JSON grammar vectors: Unicode scalar string contents are
+// legal, but syntax digits and the four escape hex digits are ASCII only.
+fnc check_ascii_json_grammar(): void {
+  val Result<DecodedValue, DecodeError> denied_arabic_digit = imports::decode_default(new List<int>(49, 217, 162));
+  imports::require_true(denied_arabic_digit.is_err(), "strict JSON arabic_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_fraction_digit = imports::decode_default(new List<int>(49, 46, 217, 162));
+  imports::require_true(denied_fraction_digit.is_err(), "strict JSON fraction_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_exponent_digit = imports::decode_default(new List<int>(49, 101, 217, 162));
+  imports::require_true(denied_exponent_digit.is_err(), "strict JSON exponent_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_fullwidth_digit = imports::decode_default(new List<int>(45, 49, 239, 188, 146));
+  imports::require_true(denied_fullwidth_digit.is_err(), "strict JSON fullwidth_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_arabic_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 217, 161, 48, 34));
+  imports::require_true(denied_arabic_hex.is_err(), "strict JSON arabic_hex must reject");
+  val Result<DecodedValue, DecodeError> denied_fullwidth_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 239, 188, 161, 48, 34));
+  imports::require_true(denied_fullwidth_hex.is_err(), "strict JSON fullwidth_hex must reject");
+  val Result<DecodedValue, DecodeError> denied_escaped_duplicate = imports::decode_default(new List<int>(123, 34, 97, 34, 58, 49, 44, 34, 92, 117, 48, 48, 54, 49, 34, 58, 50, 125));
+  imports::require_true(denied_escaped_duplicate.is_err(), "strict JSON escaped_duplicate must reject");
+  val Result<DecodedValue, DecodeError> accepted_number = imports::decode_default(new List<int>(49, 50));
+  imports::require_true(!accepted_number.is_err(), "strict JSON number must decode");
+  val Result<List<int>, EncodeError> wire_number = imports::encode(accepted_number.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_number.is_err(), "strict JSON number must encode");
+  imports::require_true(imports::bytes_equal(wire_number.unwrap(), new List<int>(49, 50)), "strict JSON number golden output");
+  val Result<DecodedValue, DecodeError> accepted_arabic_string = imports::decode_default(new List<int>(34, 217, 162, 34));
+  imports::require_true(!accepted_arabic_string.is_err(), "strict JSON arabic_string must decode");
+  val Result<List<int>, EncodeError> wire_arabic_string = imports::encode(accepted_arabic_string.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_arabic_string.is_err(), "strict JSON arabic_string must encode");
+  imports::require_true(imports::bytes_equal(wire_arabic_string.unwrap(), new List<int>(34, 217, 162, 34)), "strict JSON arabic_string golden output");
+  val Result<DecodedValue, DecodeError> accepted_ascii_escape = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 52, 49, 34));
+  imports::require_true(!accepted_ascii_escape.is_err(), "strict JSON ascii_escape must decode");
+  val Result<List<int>, EncodeError> wire_ascii_escape = imports::encode(accepted_ascii_escape.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_ascii_escape.is_err(), "strict JSON ascii_escape must encode");
+  imports::require_true(imports::bytes_equal(wire_ascii_escape.unwrap(), new List<int>(34, 65, 34)), "strict JSON ascii_escape golden output");
+  val Result<DecodedValue, DecodeError> accepted_lower_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 101, 57, 34));
+  imports::require_true(!accepted_lower_hex.is_err(), "strict JSON lower_hex must decode");
+  val Result<List<int>, EncodeError> wire_lower_hex = imports::encode(accepted_lower_hex.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_lower_hex.is_err(), "strict JSON lower_hex must encode");
+  imports::require_true(imports::bytes_equal(wire_lower_hex.unwrap(), new List<int>(34, 195, 169, 34)), "strict JSON lower_hex golden output");
+  val Result<DecodedValue, DecodeError> accepted_upper_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 69, 57, 34));
+  imports::require_true(!accepted_upper_hex.is_err(), "strict JSON upper_hex must decode");
+  val Result<List<int>, EncodeError> wire_upper_hex = imports::encode(accepted_upper_hex.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_upper_hex.is_err(), "strict JSON upper_hex must encode");
+  imports::require_true(imports::bytes_equal(wire_upper_hex.unwrap(), new List<int>(34, 195, 169, 34)), "strict JSON upper_hex golden output");
+  return;
+}
+
 pub fnc run_json_tests(): void {
   check_nested_aggregate_wire_roundtrips();
+  check_ascii_json_grammar();
   val DecodeAttempt incomplete_object = imports::decode_attempt(new List<int>(123), imports::default_decode_options());
   imports::require_int(incomplete_object.status, 1, "opening object requires more input, not resource failure");
   val DecodeAttempt empty_object = imports::decode_attempt(new List<int>(123,125), new DecodeOptions(0,false,128,64,64,64,64,16,0));
