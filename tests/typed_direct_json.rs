@@ -106,7 +106,7 @@ fn every_level_rejects_missing_unknown_duplicate_or_non_object() {
 #[test]
 fn exact_i64_extrema_and_no_partial_frame_publication() {
     for n in [i64::MIN, i64::MAX, 9_007_199_254_740_993, -9_007_199_254_740_993] {
-        let input = format!(r#"{{"foo":{{"hi":5,"bar":{{"m":3,"a":{{"b":{n}}}}}}}}}}"#);
+        let input = format!("{}{}{}", r#"{"foo":{"hi":5,"bar":{"m":3,"a":{"b":"#, n, "}}}}");
         let value = decode(input.as_bytes()).unwrap();
         assert_eq!(value.foo.bar.a.b, n);
         assert_eq!(serde_json::to_vec(&value).unwrap(), input.as_bytes());
