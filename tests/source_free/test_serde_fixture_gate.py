@@ -86,14 +86,14 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
     def test_json_typed_bytes_tampering_rejected(self):
         self.rewrite(
             "tests/json_test.ores",
-            "val DecodeAttempt leading_zero_detail = decode_attempt(\n    new List<int>(48, 49)",
-            "val DecodeAttempt leading_zero_detail = decode_attempt(\n    new List<int>(48, 50)",
+            "val DecodeAttempt leading_zero_detail = imports::decode_attempt(\n    new List<int>(48, 49)",
+            "val DecodeAttempt leading_zero_detail = imports::decode_attempt(\n    new List<int>(48, 50)",
         )
         with self.assertRaises(ValueError):
             self.verify()
 
     def test_missing_guest_main_call_rejected(self):
-        self.rewrite("tests/main.ores", "  run_messagepack_tests();", "  // removed call")
+        self.rewrite("tests/main.ores", "  imports::run_messagepack_tests();", "  // removed call")
         with self.assertRaises(ValueError):
             self.verify()
 
@@ -110,7 +110,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
     def test_commented_out_guest_call_is_not_admitted(self):
         self.rewrite(
             "tests/main.ores",
-            "  run_messagepack_tests();",
+            "  imports::run_messagepack_tests();",
             "  // run_messagepack_tests();",
         )
         with self.assertRaises(ValueError):
@@ -119,7 +119,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
     def test_commented_out_result_assertion_is_not_admitted(self):
         self.rewrite(
             "tests/messagepack_test.ores",
-            "  require_true(!array16_exact.is_err()",
+            "  imports::require_true(!array16_exact.is_err()",
             "  // require_true(!array16_exact.is_err()",
         )
         with self.assertRaises(ValueError):
@@ -131,6 +131,20 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
             '  require_messagepack_error(new List<int>(217, 2, 192, 175), "invalid_utf8");',
             '  // require_messagepack_error(new List<int>(217, 2, 192, 175), "invalid_utf8");',
         )
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_wrong_namespace_is_not_admitted(self):
+        self.rewrite("tests/main.ores",
+                     "  imports::run_messagepack_tests();",
+                     "  other::run_messagepack_tests();")
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_wrong_decoder_namespace_is_not_admitted(self):
+        self.rewrite("tests/json_test.ores",
+                     "trailing_comma = imports::decode_default(",
+                     "trailing_comma = other::decode_default(")
         with self.assertRaises(ValueError):
             self.verify()
 
@@ -161,7 +175,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
     def test_commented_positive_value_assertion_is_rejected(self):
         self.rewrite(
             "tests/messagepack_test.ores",
-            "  require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50",
+            "  imports::require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50",
             "  // require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50",
         )
         with self.assertRaises(ValueError):

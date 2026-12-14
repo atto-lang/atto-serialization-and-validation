@@ -76,7 +76,7 @@ def check() -> None:
         raise ValueError("guest suite paths drifted")
     main = strip_comments((ROOT / data["guest_entrypoint"]).read_text())
     for symbol in ("run_json_tests", "run_messagepack_tests"):
-        if not re.search(r"\b" + symbol + r"\s*\(\s*\)", main):
+        if not re.search(r"(?m)^\s*imports::" + symbol + r"\s*\(\s*\)\s*;", main):
             raise ValueError(f"{symbol} is not invoked by guest entrypoint")
 
     cases = data["cases"]
@@ -107,7 +107,7 @@ def check() -> None:
         fixture = re.search(
             r"\bval\s+Result<DecodedValue,\s*DecodeError>\s+"
             + re.escape(symbol)
-            + r"\s*=\s*decode(?:_default)?\s*\(\s*new List<int>\s*\(([^)]*)\)",
+            + r"\s*=\s*imports::decode(?:_default)?\s*\(\s*new List<int>\s*\(([^)]*)\)",
             source,
             re.S,
         )
@@ -119,7 +119,7 @@ def check() -> None:
         actual = bytes(int(part.strip()) for part in literals.split(","))
         if actual.hex() != hex_bytes:
             raise ValueError(f"manifest/guest bytes mismatch: {case_id}")
-        predicate = r"\brequire_true\s*\(\s*" + ("!" if expected == "Ok" else "")
+        predicate = r"\bimports::require_true\s*\(\s*" + ("!" if expected == "Ok" else "")
         predicate += re.escape(symbol) + r"\.is_err\s*\(\s*\)"
         if not re.search(predicate, source, re.S):
             raise ValueError(f"guest Result assertion missing: {case_id}")
@@ -144,7 +144,7 @@ def check() -> None:
             raise ValueError(f"missing JSON diagnostics mapping: {case['id']}")
         match = re.search(
             r"\bval\s+DecodeAttempt\s+" + re.escape(symbol)
-            + r"\s*=\s*decode_attempt\s*\(\s*new List<int>\s*\(([^)]*)\)",
+            + r"\s*=\s*imports::decode_attempt\s*\(\s*new List<int>\s*\(([^)]*)\)",
             json_source, re.S,
         )
         if not match:
@@ -154,7 +154,7 @@ def check() -> None:
             raise ValueError(f"JSON diagnostic bytes mismatch: {case['id']}")
         expected_status = 1 if case["guest_symbol"] == "truncated_exponent" else 2
         if not re.search(
-            r"\brequire_int\s*\(\s*" + re.escape(symbol)
+            r"\bimports::require_int\s*\(\s*" + re.escape(symbol)
             + r"\.status\s*,\s*" + str(expected_status) + r"\s*,",
             json_source,
         ):
@@ -221,7 +221,7 @@ def check() -> None:
         source = sources[case["format"]]
         for expression, number in item["assertions"]:
             predicate = (
-                r"\brequire_int\s*\(\s*" + re.escape(expression)
+                r"\bimports::require_int\s*\(\s*" + re.escape(expression)
                 + r"\s*,\s*" + str(number) + r"\s*,"
             )
             if not re.search(predicate, source, re.S):
