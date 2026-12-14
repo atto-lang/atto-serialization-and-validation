@@ -57,7 +57,8 @@ python3 -B -m unittest discover -s tests/source_free -p 'test_serde_*_gate.py'
 command -v rustup >/dev/null 2>&1 || die "missing approved Rust toolchain launcher"
 (
   umask 077
-  build_dir="$(mktemp -d "$(cd "$SERDE_EVIDENCE_ROOT" && pwd -P)/serde-host-gate.XXXXXXXX")"
+  build_dir="$(mktemp -d "$(cd "$SERDE_EVIDENCE_ROOT" && pwd -P)/serde-host-gate.XXXXXXXX")" || exit 2
+  [[ -n "$build_dir" && -d "$build_dir" ]] || exit 2
   trap 'rm -rf -- "$build_dir"' EXIT
   CARGO_TARGET_DIR="$build_dir" CARGO_NET_OFFLINE=true \
     rustup run 1.88.0 cargo test --offline --locked --test serde_receipts
