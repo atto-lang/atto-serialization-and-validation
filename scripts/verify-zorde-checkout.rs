@@ -139,12 +139,11 @@ pub(crate) fn verify(root:&Path,commit:&str,tree:&str)->Result<usize>{
     identity(root,commit,tree)?;
     let list=git_bytes(root,&["ls-tree","-rz","--full-tree",tree],16*1024*1024)?;
     let entries=entries(&list)?;let files:BTreeSet<_>=entries.iter().map(|e|e.path.clone()).collect();
-    verify_index(root,&entries)?;
     let mut dirs=BTreeSet::new();
     for e in &entries{parents(root,&e.path)?;for p in e.path.ancestors().skip(1){
         if !p.as_os_str().is_empty(){dirs.insert(p.to_path_buf());}
     }}
-    physical(root,&files,&dirs)?;let mut total=0;
+    physical(root,&files,&dirs)?;verify_index(root,&entries)?;let mut total=0;
     for e in &entries{hash_file(root,e,&mut total)?;}
     physical(root,&files,&dirs)?;verify_index(root,&entries)?;identity(root,commit,tree)?;Ok(entries.len())
 }
@@ -185,7 +184,7 @@ pub(crate) fn verify_tracked(root:&Path,commit:&str,tree:&str)->Result<usize>{
     require(io(fs::symlink_metadata(root.join(".git")))?.is_dir(),"Git metadata must be a real directory")?;
     identity(root,commit,tree)?;
     let list=git_bytes(root,&["ls-tree","-rz","--full-tree",tree],16*1024*1024)?;
-    let entries=entries(&list)?;let mut total=0;
+    let entries=entries(&list)?;verify_index(root,&entries)?;let mut total=0;
     for e in &entries{hash_file(root,e,&mut total)?;}
-    identity(root,commit,tree)?;Ok(entries.len())
+    verify_index(root,&entries)?;identity(root,commit,tree)?;Ok(entries.len())
 }

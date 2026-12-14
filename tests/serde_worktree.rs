@@ -74,6 +74,16 @@ impl Fixture {
     fs::write(&p,b"staged").unwrap(); git(&f.root,&["add","test.atto"]);
     fs::write(&p,original).unwrap();
     f.verify(false);
+    assert!(candidate::verify_tracked(&f.root,&f.head,&f.tree).is_err(),
+        "generated-artifact mode must not accept staged source mutations");
+}
+#[test] fn generated_artifact_mode_allows_only_untracked_inventory_difference() {
+    let f=Fixture::new();
+    fs::write(f.root.join("generated.ores"),b"synthetic output").unwrap();
+    assert_eq!(candidate::verify_tracked(&f.root,&f.head,&f.tree).unwrap(),2);
+    assert!(candidate::verify(&f.root,&f.head,&f.tree).is_err());
+    git(&f.root,&["add","generated.ores"]);
+    assert!(candidate::verify_tracked(&f.root,&f.head,&f.tree).is_err());
 }
 #[test] fn ignored_and_untracked() {
     let f=Fixture::new(); fs::write(f.root.join("scratch.tmp"),b"ignored").unwrap(); f.verify(false);
