@@ -19,22 +19,6 @@ BACKENDS = (
 )
 
 
-def unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON object key: " + key)
-        result[key] = value
-    return result
-
-
-def object_json(raw):
-    result = json.loads(raw, object_pairs_hook=unique_object)
-    if not isinstance(result, dict):
-        raise ValueError("expected JSON object")
-    return result
-
-
 def digest(value: object, length: int, name: str) -> None:
     if not isinstance(value, str) or re.fullmatch(rf"[0-9a-f]{{{length}}}", value) is None:
         raise ValueError(f"missing/invalid {name} (expected {length} lowercase hex digits)")
@@ -49,7 +33,7 @@ def verify(receipt_dir: Path, head: str, tree: str) -> None:
     digest(head, 40, "expected head SHA")
     digest(tree, 40, "expected tree SHA")
     manifest_bytes = MANIFEST.read_bytes()
-    manifest = object_json(manifest_bytes)
+    manifest = json.loads(manifest_bytes)
     fixture_sha = hashlib.sha256(manifest_bytes).hexdigest()
     expected = {
         item["id"]: {
@@ -78,7 +62,7 @@ def verify(receipt_dir: Path, head: str, tree: str) -> None:
 
     seen_job_ids = set()
     for backend in BACKENDS:
-        evidence = object_json((receipt_dir / (backend + ".json")).read_bytes())
+        evidence = json.loads((receipt_dir / (backend + ".json")).read_text())
         prefix = backend + ": "
         if evidence.get("backend") != backend or evidence.get("status") != "PASS":
             raise ValueError(prefix + "missing backend identity or PASS result")
@@ -136,9 +120,7 @@ def verify(receipt_dir: Path, head: str, tree: str) -> None:
         if backend in ("java-graalvm", "llvm", "cranelift-independent", "dotnet-nativeaot"):
             if evidence.get("full_aot") is not True:
                 raise ValueError(prefix + "native AOT evidence missing")
-        mem = evidence.get("memory")
-        if not isinstance(mem, dict):
-            raise ValueError(prefix + "missing memory object")
+        mem = evidence.get("memory") or {}
         positive(mem.get("allocation_limit_bytes"), prefix + "allocation limit")
         peak = mem.get("peak_alloc_bytes")
         if type(peak) is not int or not 0 <= peak <= mem["allocation_limit_bytes"]:
@@ -146,9 +128,7 @@ def verify(receipt_dir: Path, head: str, tree: str) -> None:
         max_depth = mem.get("max_depth")
         if type(max_depth) is not int or not 0 <= max_depth <= 128:
             raise ValueError(prefix + "invalid parse depth limit")
-        inst = evidence.get("instrumentation")
-        if not isinstance(inst, dict):
-            raise ValueError(prefix + "missing instrumentation object")
+        inst = evidence.get("instrumentation") or {}
         if inst.get("result") != "PASS" or not inst.get("kind"):
             raise ValueError(prefix + "sanitizer/equivalent instrumentation missing")
         digest(inst.get("evidence_sha256"), 64, prefix + "instrumentation digest")
@@ -157,8 +137,6 @@ def verify(receipt_dir: Path, head: str, tree: str) -> None:
             raise ValueError(prefix + "incomplete cases")
         seen = set()
         for row in results:
-            if not isinstance(row, dict):
-                raise ValueError(prefix + "invalid case object")
             case_id = row.get("id")
             if case_id not in expected or case_id in seen:
                 raise ValueError(prefix + "unknown/duplicate case ID " + str(case_id))

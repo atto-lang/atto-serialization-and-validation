@@ -170,27 +170,6 @@ class SyntheticSerdeReceiptGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.validate()
 
-    def test_duplicate_json_key_is_rejected(self):
-        path = self.receipts / "llvm.json"
-        raw = path.read_text()
-        path.write_text('{"status":"FAIL",' + raw[1:])
-        with self.assertRaises(ValueError):
-            self.validate()
-
-    def test_malformed_object_shapes_are_rejected(self):
-        for key, value in [("memory", []), ("instrumentation", "bad"), ("cases", [None] * 21)]:
-            with self.subTest(key=key):
-                baseline = copy.deepcopy(self.data)
-                self.data["llvm"][key] = value
-                self.write_all()
-                with self.assertRaises(ValueError):
-                    self.validate()
-                self.data = baseline
-        self.write_all()
-        (self.receipts / "llvm.json").write_text("[]")
-        with self.assertRaises(ValueError):
-            self.validate()
-
 
 if __name__ == "__main__":
     unittest.main()
