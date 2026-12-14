@@ -19,7 +19,7 @@ on:
       - 'tests/source_free/test_zorde_isolated_bootstrap.py'
       - 'tests/source_free/test_zorde_generated_guest_bootstrap.py'
       - 'tests/source_free/test_zorde_native_input_manifest.py'
-      - 'tests/source_free/test_zorde_native_log_admission.py'
+      - 'tests/zorde_native_log_admission.rs'
       - 'scripts/launch-zorde-generated-guest-source-local.py'
       - 'tests/source_free/test_zorde_static_receipt_signer.py'
       - '.github/workflows/zorde-integrated-admission.yml'
@@ -41,7 +41,7 @@ on:
       - 'tests/source_free/test_zorde_isolated_bootstrap.py'
       - 'tests/source_free/test_zorde_generated_guest_bootstrap.py'
       - 'tests/source_free/test_zorde_native_input_manifest.py'
-      - 'tests/source_free/test_zorde_native_log_admission.py'
+      - 'tests/zorde_native_log_admission.rs'
       - 'scripts/launch-zorde-generated-guest-source-local.py'
       - 'tests/source_free/test_zorde_static_receipt_signer.py'
       - '.github/workflows/zorde-integrated-admission.yml'
@@ -91,7 +91,7 @@ jobs:
           python3 -I -S tests/source_free/test_zorde_isolated_bootstrap.py
           python3 -I -S tests/source_free/test_zorde_generated_guest_bootstrap.py
           python3 -I -S tests/source_free/test_zorde_native_input_manifest.py
-          python3 -I -S tests/source_free/test_zorde_native_log_admission.py
+          cargo test --locked --test zorde_native_log_admission -- --nocapture
           python3 -I -S tests/source_free/test_zorde_static_receipt_signer.py
       - name: Create independently compiled TypeSpec witness and source-bound Contract IR
         uses: ORESoftware/typespec-json-schema-validator@f386c78e44c93309029e186799d926c652cb0d96
