@@ -61,7 +61,7 @@ command -v rustup >/dev/null 2>&1 || die "missing approved Rust toolchain launch
   [[ -n "$build_dir" && -d "$build_dir" ]] || exit 2
   trap 'rm -rf -- "$build_dir"' EXIT
   CARGO_TARGET_DIR="$build_dir" CARGO_NET_OFFLINE=true \
-    rustup run 1.88.0 cargo test --offline --locked --test serde_receipts --test serde_admission
+    rustup run 1.88.0 cargo test --offline --locked --test serde_receipts --test serde_admission --test serde_worktree
 ) || die "Rust receipt structure host tests failed"
 source_integrity
 

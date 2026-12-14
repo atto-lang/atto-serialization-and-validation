@@ -109,18 +109,44 @@ fn hash_file(root:&Path,e:&Entry,total:&mut u64)->Result<()>{
     require(stamp(&io(file.metadata())?)==stamp(&opened)&&stamp(&io(fs::symlink_metadata(&path))?)==stamp(&opened),
         "tracked file changed during hashing")?;parents(root,&e.path)
 }
-fn verify(root:&Path,commit:&str,tree:&str)->Result<usize>{
+// Exact index comparison: the physical checkout can match the reviewed
+// tree while staged index bytes differ. Check NUL-delimited records and
+// require stage zero and ordinary file mode, without relying on git diff.
+fn verify_index(root:&Path,expected:&[Entry])->Result<()>{
+    let raw=git_bytes(root,&["ls-files","--stage","-z"],16*1024*1024)?;
+    require(raw.ends_with(b"\0"),"malformed or empty index")?;
+    let mut actual=std::collections::BTreeMap::new();
+    for row in raw[..raw.len()-1].split(|b|*b==0){
+        require(actual.len()<MAX_FILES,"index file-count budget exceeded")?;
+        let tab=row.iter().position(|b|*b==b'\t').ok_or("malformed index entry")?;
+        let fields:Vec<_>=row[..tab].split(|b|*b==b' ').collect();
+        let name=&row[tab+1..];
+        require(fields.len()==3&&sha(fields[1])&&fields[2]==b"0","invalid or unmerged index entry")?;
+        require(fields[0]==b"100644"||fields[0]==b"100755","unsupported index mode")?;
+        require(valid_path(name),"invalid index path")?;
+        let key=PathBuf::from(OsStr::from_bytes(name));
+        require(actual.insert(key,(fields[0]==b"100755",fields[1].to_vec())).is_none(),"duplicate index path")?;
+    }
+    require(actual.len()==expected.len(),"index count differs from reviewed tree")?;
+    for e in expected{
+        require(actual.get(&e.path)==Some(&(e.executable,e.oid.clone())),"index differs from reviewed tree")?;
+    }
+    Ok(())
+}
+
+pub(crate) fn verify(root:&Path,commit:&str,tree:&str)->Result<usize>{
     require(io(fs::symlink_metadata(root.join(".git")))?.is_dir(),"Git metadata must be a real directory")?;
     identity(root,commit,tree)?;
     let list=git_bytes(root,&["ls-tree","-rz","--full-tree",tree],16*1024*1024)?;
     let entries=entries(&list)?;let files:BTreeSet<_>=entries.iter().map(|e|e.path.clone()).collect();
+    verify_index(root,&entries)?;
     let mut dirs=BTreeSet::new();
     for e in &entries{parents(root,&e.path)?;for p in e.path.ancestors().skip(1){
         if !p.as_os_str().is_empty(){dirs.insert(p.to_path_buf());}
     }}
     physical(root,&files,&dirs)?;let mut total=0;
     for e in &entries{hash_file(root,e,&mut total)?;}
-    physical(root,&files,&dirs)?;identity(root,commit,tree)?;Ok(entries.len())
+    physical(root,&files,&dirs)?;verify_index(root,&entries)?;identity(root,commit,tree)?;Ok(entries.len())
 }
 fn main(){
     let args:Vec<_>=std::env::args().collect();

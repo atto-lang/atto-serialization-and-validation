@@ -24,7 +24,7 @@ jobs:
       - name: Run remaining source-only Python gate regressions
         run: python3 -B -m unittest discover -s tests/source_free -p 'test_serde_*_gate.py'
       - name: Verify synthetic receipt and source-local admission refusals (host-only)
-        run: cargo test --locked --test serde_receipts --test serde_admission
+        run: cargo test --locked --test serde_receipts --test serde_admission --test serde_worktree
       - name: Build and test Rust audit
         run: cargo test --all-targets
       - name: Audit Oreslang source invariants
