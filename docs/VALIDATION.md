@@ -102,12 +102,29 @@ binary/extension payloads fail closed with a payload-free invalid_value_tree
 report. Nested text-object and general-map duplicate keys are denied. General-map
 key hashing and equality run only after the entire active graph passes
 structural validation. A single 1,000,000-credit logical meter and 16,384
-candidate ceiling span all general maps; incomplete hashes or comparisons
-deny admission. The metered unique-array path uses a separate per-array
-budget. This does not validate inactive slots, meter every schema lookup
+candidate ceiling span all general maps and all unique-array rules in
+one validation operation; incomplete hashes or comparisons deny admission.
+Conservative uniqueness estimates also accumulate across fields. Resource
+refusals stop field traversal even with fail_fast disabled. This does not validate inactive slots, meter every schema lookup
 or prove physical heap bounds, ownership or metadata authenticity. Native
 tests remain required; exact cumulative structural-byte boundary tests
 are pending.
+
+## Schema builder ownership and explicit refusal
+
+Use `object_schema_checked(fields, reject_unknown_fields)` when constructing
+dynamic schemas. It checks the field count, per-key and aggregate key-byte
+limits before allocating copies, detaches the field list and each key buffer,
+and validates the detached schema. Invalid input returns a payload-free
+`Err(ValidationReport)`. The old `object_schema` adapter preserves its
+signature and returns an invalid UTF-8 sentinel on refusal, never an empty
+permissive schema. The sentinel itself is mutable, not a sealed capability.
+
+This is builder-input detachment, not deep freezing: the returned
+`ObjectSchema.fields` and key lists can still be deliberately mutated.
+Every validation rechecks schema validity. Callers must enforce actor-local
+ownership and must not treat dynamic success as a compiler-minted proof.
+Native execution and independent ownership review remain release gates.
 
 ## Schema-bound decoder policy
 
