@@ -110,6 +110,79 @@ or prove physical heap bounds, ownership or metadata authenticity. Native
 tests remain required; exact cumulative structural-byte boundary tests
 are pending.
 
+## Dynamic encoder graph admission
+
+JSON, MessagePack and CBOR dynamic encoders now run the same structural
+preflight before constructing a writer or hashing general-map keys. Expanded
+Value occurrences are limited to 65,536 and depth to the caller's valid
+`EncodeOptions.max_depth` (maximum 128). Every occurrence and active string,
+binary or extension payload contributes to a conservative minimum output
+size. Object keys also charge their length plus one byte. The actual writer
+still enforces exact output length and codec-specific format validity.
+Numeric lexemes do not contribute their full textual length because binary
+formats can compress them. This is a new compatibility limit for oversized
+dynamic graphs; a graph_limit error is a resource refusal.
+
+Cycles and shared subgraphs cannot expand the structural traversal beyond
+these limits. This is not an identity-preserving graph codec, physical heap
+bound, or complete bound on writer-side collision comparisons; recursive
+hashing and equality in compatibility codec paths remain separate work.
+The numbered Protobuf wire codec is not a dynamic Value encoder.
+Native execution remains required. The isolated candidate programs under
+`fixtures/graph-ownership/` exercise direct and mutual cycles and shared
+subgraphs; they are not yet admitted to the default native suite until
+compiler ownership behavior is established.
+
+## Binary codec comparison fuel
+
+Dynamic CBOR and MessagePack readers and writers allocate one logical
+1,000,000-credit key-work budget per operation. Every structural key hash,
+recursive semantic comparison and candidate probe consumes that budget.
+An incomplete hash or comparison yields `key_work_limit`, regardless of
+duplicate policy. Completed hashes are reused for bucket insertion. A
+metered key can have at most 64 recursive levels relative to its own root;
+this is a deliberate compatibility restriction independent of the
+configured wire nesting depth (up to 128). Separate structural, allocation,
+and JSON text-key work remain outside this meter. These are logical work
+units, not a wall-clock or heap guarantee.
+
+## JSON key work and terminal frame semantics
+
+JSON readers and writers share the same 1,000,000-credit logical key meter
+across all nested objects. Charge one credit per key hash, every hashed byte,
+each candidate probe, and each compared byte. Reuse completed hashes; a
+comparison refusal yields key_work_limit under every duplicate policy.
+
+The incremental scanner does not semantically parse each chunk. It performs
+one terminal semantic parse at a candidate boundary or EOF. Any parse
+failure, including a candidate that turns out incomplete, invalid options,
+invalid bytes or input-limit failure, terminates the decoder. Subsequent
+feed/finish requests cannot reset fuel or retry the same frame. The
+existing channel adapter inherits this behavior and still drains a
+successful root through EOF to reject trailing data. This is a change
+from retryable failed feed calls; create a new decoder for a new frame.
+Native execution and compiler ownership checks remain required.
+
+## Cumulative dynamic decoder materialization limits
+
+JSON, CBOR and MessagePack use one operation-local logical materialization
+budget: 65,536 node visits and 16 MiB of decoded payload credits. Keys count
+separately from values, even when first/last-wins discards an occurrence.
+JSON counts decoded string/key bytes and number lexemes before appending,
+including full UTF-8 scalar widths. Binary payload lengths are charged
+before copying; integer conversion reserves 20 lexical bytes per integer
+conservatively. Declared binary child counts must fit the remaining node
+budget before child decoding starts. JSON map-entry count now measures
+wire occurrences rather than unique retained fields. These are new
+compatibility limits in addition to DecodeOptions. No public constructor
+arity changes. Budget denial aborts the parse and cannot publish a partial
+result.
+
+The limits do not measure actual allocator overhead, temporary containers,
+input buffering, map bucket internals or backend-specific object sizes.
+Native compilation, allocator instrumentation and exact decoder integration
+boundary tests remain required.
+
 ## Schema builder ownership and explicit refusal
 
 Use `object_schema_checked(fields, reject_unknown_fields)` when constructing
