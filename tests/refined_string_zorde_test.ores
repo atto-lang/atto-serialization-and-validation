@@ -2,10 +2,53 @@ import fnc require_true from './assert';
 import class Utf8Text from '../src/core/value';
 import fnc value_string, value_int from '../src/core/value';
 import class ValidationOptions, ValidationReport from '../src/validation/validation';
+import fnc zorde_core_max_scalar_string_bytes from '../src/zorde/scalar_core';
 import fnc report_is_valid from '../src/validation/validation';
 import fnc refined_string_accepts, validate_refined_string, refined_string_schema_valid from '../src/validation/refined_string';
 
+fnc repeated_ascii(int count): Utf8Text {
+  val List<int> bytes = new List<int>();
+  let int index = 0;
+  loop do
+    if index >= count then break; fi
+    bytes.add(65);
+    index = index + 1;
+  done
+  return new Utf8Text(bytes);
+}
+
 pub fnc run_refined_string_zorde_tests(): void {
+  // Playground Z: exclusive 1 < length < 4 normalizes to inclusive 2..3.
+  require_true(refined_string_accepts(value_string(new Utf8Text(new List<int>(104,101,121))), 2, 3, 0),
+    "Z accepts hey");
+  require_true(refined_string_accepts(value_string(new Utf8Text(new List<int>(195,169,240,159,152,128))), 2, 3, 0),
+    "Z accepts e-acute plus emoji: six bytes, two scalars");
+  require_true(!refined_string_accepts(value_string(new Utf8Text(new List<int>())), 2, 3, 0),
+    "Z rejects empty");
+  require_true(!refined_string_accepts(value_string(new Utf8Text(new List<int>(97))), 2, 3, 0),
+    "Z rejects a");
+  require_true(!refined_string_accepts(value_string(new Utf8Text(new List<int>(102,111,117,114))), 2, 3, 0),
+    "Z rejects four");
+  require_true(!refined_string_accepts(value_string(new Utf8Text(new List<int>(195,169,240,159,152,128))), 2, 20, 1),
+    "ASCIIName rejects non-ASCII letters even when length passes");
+
+  val int cap = zorde_core_max_scalar_string_bytes();
+  require_true(cap == 65536, "shared scalar budget is 65536 bytes");
+  require_true(refined_string_accepts(value_string(repeated_ascii(cap)), 0, cap + 1, 1),
+    "exact shared byte cap accepted");
+  val ValidationReport oversized = validate_refined_string(
+    value_string(repeated_ascii(cap + 1)), 0, cap + 1, 1, new ValidationOptions(true, 1));
+  require_true(!report_is_valid(oversized) && oversized.errors.length == 1,
+    "one over shared byte cap rejected with one error");
+  if oversized.errors.length == 1 then
+    require_true(oversized.errors[0].code eq "payload_limit",
+      "byte budget error distinct from semantic length");
+  fi
+  val ValidationReport oversized_silent = validate_refined_string(
+    value_string(repeated_ascii(cap + 1)), 0, cap + 1, 0, new ValidationOptions(true, 0));
+  require_true(!report_is_valid(oversized_silent) && oversized_silent.truncated,
+    "zero error budget does not accept oversized strings");
+
   // Policy 1 = ASCII English letters [A-Za-z], length 2 through 4 inclusive.
   require_true(refined_string_accepts(value_string(new Utf8Text(new List<int>(65, 98))), 2, 4, 1),
     "A+b lowercase allowed by English letter policy");
