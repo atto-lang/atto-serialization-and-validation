@@ -180,8 +180,24 @@ result.
 
 The limits do not measure actual allocator overhead, temporary containers,
 input buffering, map bucket internals or backend-specific object sizes.
-Native compilation, allocator instrumentation and exact decoder integration
-boundary tests remain required.
+Native compilation and allocator instrumentation remain required. The native
+suite contains exact/one-over cumulative node and duplicate occurrence
+integration controls. Large 16 MiB payload boundary tests still require
+an independently bounded test carrier; direct meter boundary assertions
+are not a substitute for those integration tests.
+
+## Incremental decoder private storage
+
+Construct incremental decoders with new_incremental_decoder and interact
+through feed, finish and received_bytes (a scalar count including trailing
+whitespace). The mutable buffer, scan index, terminal flag and configuration
+reference are stored in a non-exported nominal JsonPrivateFrameState; the
+public decoder holds a non-public state field. Direct construction with
+caller-owned buffers and direct state mutation are not supported APIs.
+The channel adapter uses received_bytes instead of accessing the buffer.
+Isolated positive and negative compiler fixtures are staged; actual
+visibility and constructor enforcement remain native release gates.
+This is encapsulation, not a claim of thread-safe mutable sharing.
 
 ## Schema builder ownership and explicit refusal
 
