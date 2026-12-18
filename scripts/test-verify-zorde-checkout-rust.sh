@@ -43,6 +43,13 @@ printf 'mutation\n' > "$src/nested/file"
 deny "$head" "$tree" 'working-tree blob differs'
 git -C "$src" update-index --no-skip-worktree nested/file
 git -C "$src" restore nested/file
+# A staged-only mutation must not be hidden by restoring the raw checkout.
+printf 'staged mutation\n' > "$src/nested/file"
+git -C "$src" add nested/file
+printf 'original\n' > "$src/nested/file"
+deny "$head" "$tree" 'index differs from reviewed tree'
+git -C "$src" reset -q HEAD -- nested/file
+ok
 touch "$src/ignored-file"
 deny "$head" "$tree" 'unexpected physical file'
 rm "$src/ignored-file"

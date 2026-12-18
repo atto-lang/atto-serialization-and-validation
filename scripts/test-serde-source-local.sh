@@ -51,6 +51,18 @@ source_integrity
 # Source/host-level contract tests MUST pass before running the guest.
 python3 -B scripts/check-serde-fixtures.py
 python3 -B -m unittest discover -s tests/source_free -p 'test_serde_*_gate.py'
+# The independently reviewed Rust replacement from #99 must also run on the
+# source-local lane. Require a preinstalled toolchain/cache; never fetch
+# dependencies or leave build outputs in the attested source tree.
+command -v rustup >/dev/null 2>&1 || die "missing approved Rust toolchain launcher"
+(
+  umask 077
+  build_dir="$(mktemp -d "$(cd "$SERDE_EVIDENCE_ROOT" && pwd -P)/serde-host-gate.XXXXXXXX")" || exit 2
+  [[ -n "$build_dir" && -d "$build_dir" ]] || exit 2
+  trap 'rm -rf -- "$build_dir"' EXIT
+  CARGO_TARGET_DIR="$build_dir" CARGO_NET_OFFLINE=true \
+    rustup run 1.88.0 cargo test --offline --locked --test serde_receipts --test serde_admission --test serde_worktree
+) || die "Rust receipt structure host tests failed"
 source_integrity
 
 umask 077

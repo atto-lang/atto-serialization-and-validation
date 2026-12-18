@@ -93,7 +93,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
             self.verify()
 
     def test_missing_guest_main_call_rejected(self):
-        self.rewrite("tests/main.ores", "  run_messagepack_tests();", "  // removed call")
+        self.rewrite("tests/main.ores", "  imports::run_messagepack_tests();", "  // removed call")
         with self.assertRaises(ValueError):
             self.verify()
 
@@ -110,8 +110,8 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
     def test_commented_out_guest_call_is_not_admitted(self):
         self.rewrite(
             "tests/main.ores",
-            "  run_messagepack_tests();",
-            "  // run_messagepack_tests();",
+            "  imports::run_messagepack_tests();",
+            "  // imports::run_messagepack_tests();",
         )
         with self.assertRaises(ValueError):
             self.verify()
