@@ -11,7 +11,7 @@ import fnc utf8_is_valid, utf8_codepoint_count from '../src/core/utf8';
 // Freshly decoded fixtures ensure no ownership transfer of one nested Value
 // is reused by a subsequent path lookup.
 fnc new_nested_json_root(): Value {
-  let Result<DecodedValue, DecodeError> decoded = decode_default(
+  let Result<DecodedValue, DecodeError> decoded = imports::decode_default(
     new List<int>(
       123, 34, 105, 116, 101, 109, 115, 34, 58, 91,
       123, 34, 109, 101, 116, 97, 34, 58, 91,
@@ -22,26 +22,194 @@ fnc new_nested_json_root(): Value {
   return decoded.unwrap().value;
 }
 
+// Golden wire witnesses for nested aggregate serialization. This is the
+// dynamic codec path, not proof of direct compiler-generated typed decoding.
+fnc check_nested_aggregate_wire_roundtrips(): void {
+  // {"foo":{"hi":5,"bar":{"m":3,"a":{"b":7}}}}
+  val Result<DecodedValue, DecodeError> nested_0 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125));
+  imports::require_true(!nested_0.is_err(), "nested aggregate 0 must decode");
+  val Result<List<int>, EncodeError> encoded_0 = imports::encode(nested_0.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_0.is_err(), "nested aggregate 0 must encode");
+  imports::require_true(imports::bytes_equal(encoded_0.unwrap(), new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125)), "nested aggregate 0 exact golden bytes");
+
+  // {"items":[{"x":[0,true,null,{},[]]},{"x":[-7]}]}
+  val Result<DecodedValue, DecodeError> nested_1 = imports::decode_default(new List<int>(123, 34, 105, 116, 101, 109, 115, 34, 58, 91, 123, 34, 120, 34, 58, 91, 48, 44, 116, 114, 117, 101, 44, 110, 117, 108, 108, 44, 123, 125, 44, 91, 93, 93, 125, 44, 123, 34, 120, 34, 58, 91, 45, 55, 93, 125, 93, 125));
+  imports::require_true(!nested_1.is_err(), "nested aggregate 1 must decode");
+  val Result<List<int>, EncodeError> encoded_1 = imports::encode(nested_1.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_1.is_err(), "nested aggregate 1 must encode");
+  imports::require_true(imports::bytes_equal(encoded_1.unwrap(), new List<int>(123, 34, 105, 116, 101, 109, 115, 34, 58, 91, 123, 34, 120, 34, 58, 91, 48, 44, 116, 114, 117, 101, 44, 110, 117, 108, 108, 44, 123, 125, 44, 91, 93, 93, 125, 44, 123, 34, 120, 34, 58, 91, 45, 55, 93, 125, 93, 125)), "nested aggregate 1 exact golden bytes");
+
+  // {"a":{"b":{"c":{"d":[]}}}}
+  val Result<DecodedValue, DecodeError> nested_2 = imports::decode_default(new List<int>(123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 123, 34, 99, 34, 58, 123, 34, 100, 34, 58, 91, 93, 125, 125, 125, 125));
+  imports::require_true(!nested_2.is_err(), "nested aggregate 2 must decode");
+  val Result<List<int>, EncodeError> encoded_2 = imports::encode(nested_2.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_2.is_err(), "nested aggregate 2 must encode");
+  imports::require_true(imports::bytes_equal(encoded_2.unwrap(), new List<int>(123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 123, 34, 99, 34, 58, 123, 34, 100, 34, 58, 91, 93, 125, 125, 125, 125)), "nested aggregate 2 exact golden bytes");
+
+  // [{},[],{"a":[{},[]]}]
+  val Result<DecodedValue, DecodeError> nested_3 = imports::decode_default(new List<int>(91, 123, 125, 44, 91, 93, 44, 123, 34, 97, 34, 58, 91, 123, 125, 44, 91, 93, 93, 125, 93));
+  imports::require_true(!nested_3.is_err(), "nested aggregate 3 must decode");
+  val Result<List<int>, EncodeError> encoded_3 = imports::encode(nested_3.unwrap().value, imports::default_encode_options());
+  imports::require_true(!encoded_3.is_err(), "nested aggregate 3 must encode");
+  imports::require_true(imports::bytes_equal(encoded_3.unwrap(), new List<int>(91, 123, 125, 44, 91, 93, 44, 123, 34, 97, 34, 58, 91, 123, 125, 44, 91, 93, 93, 125, 93)), "nested aggregate 3 exact golden bytes");
+  val Result<DecodedValue, DecodeError> denied_0 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 44, 34, 92, 117, 48, 48, 54, 50, 34, 58, 56, 125, 125, 125, 125));
+  imports::require_true(denied_0.is_err(), "nested malformed aggregate 0 must reject");
+  val Result<DecodedValue, DecodeError> denied_1 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 109, 34, 58, 51, 44, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125));
+  imports::require_true(denied_1.is_err(), "nested malformed aggregate 1 must reject");
+  val Result<DecodedValue, DecodeError> denied_2 = imports::decode_default(new List<int>(123, 34, 102, 111, 111, 34, 58, 123, 34, 104, 105, 34, 58, 53, 44, 34, 98, 97, 114, 34, 58, 123, 34, 97, 34, 58, 123, 34, 98, 34, 58, 55, 125, 125, 125, 125, 32, 110, 117, 108, 108));
+  imports::require_true(denied_2.is_err(), "nested malformed aggregate 2 must reject");
+  return;
+}
+
+// Shared strict JSON grammar vectors: Unicode scalar string contents are
+// legal, but syntax digits and the four escape hex digits are ASCII only.
+fnc check_ascii_json_grammar(): void {
+  val Result<DecodedValue, DecodeError> denied_arabic_digit = imports::decode_default(new List<int>(49, 217, 162));
+  imports::require_true(denied_arabic_digit.is_err(), "strict JSON arabic_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_fraction_digit = imports::decode_default(new List<int>(49, 46, 217, 162));
+  imports::require_true(denied_fraction_digit.is_err(), "strict JSON fraction_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_exponent_digit = imports::decode_default(new List<int>(49, 101, 217, 162));
+  imports::require_true(denied_exponent_digit.is_err(), "strict JSON exponent_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_fullwidth_digit = imports::decode_default(new List<int>(45, 49, 239, 188, 146));
+  imports::require_true(denied_fullwidth_digit.is_err(), "strict JSON fullwidth_digit must reject");
+  val Result<DecodedValue, DecodeError> denied_arabic_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 217, 161, 48, 34));
+  imports::require_true(denied_arabic_hex.is_err(), "strict JSON arabic_hex must reject");
+  val Result<DecodedValue, DecodeError> denied_fullwidth_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 239, 188, 161, 48, 34));
+  imports::require_true(denied_fullwidth_hex.is_err(), "strict JSON fullwidth_hex must reject");
+  val Result<DecodedValue, DecodeError> denied_escaped_duplicate = imports::decode_default(new List<int>(123, 34, 97, 34, 58, 49, 44, 34, 92, 117, 48, 48, 54, 49, 34, 58, 50, 125));
+  imports::require_true(denied_escaped_duplicate.is_err(), "strict JSON escaped_duplicate must reject");
+  val Result<DecodedValue, DecodeError> accepted_number = imports::decode_default(new List<int>(49, 50));
+  imports::require_true(!accepted_number.is_err(), "strict JSON number must decode");
+  val Result<List<int>, EncodeError> wire_number = imports::encode(accepted_number.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_number.is_err(), "strict JSON number must encode");
+  imports::require_true(imports::bytes_equal(wire_number.unwrap(), new List<int>(49, 50)), "strict JSON number golden output");
+  val Result<DecodedValue, DecodeError> accepted_arabic_string = imports::decode_default(new List<int>(34, 217, 162, 34));
+  imports::require_true(!accepted_arabic_string.is_err(), "strict JSON arabic_string must decode");
+  val Result<List<int>, EncodeError> wire_arabic_string = imports::encode(accepted_arabic_string.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_arabic_string.is_err(), "strict JSON arabic_string must encode");
+  imports::require_true(imports::bytes_equal(wire_arabic_string.unwrap(), new List<int>(34, 217, 162, 34)), "strict JSON arabic_string golden output");
+  val Result<DecodedValue, DecodeError> accepted_ascii_escape = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 52, 49, 34));
+  imports::require_true(!accepted_ascii_escape.is_err(), "strict JSON ascii_escape must decode");
+  val Result<List<int>, EncodeError> wire_ascii_escape = imports::encode(accepted_ascii_escape.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_ascii_escape.is_err(), "strict JSON ascii_escape must encode");
+  imports::require_true(imports::bytes_equal(wire_ascii_escape.unwrap(), new List<int>(34, 65, 34)), "strict JSON ascii_escape golden output");
+  val Result<DecodedValue, DecodeError> accepted_lower_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 101, 57, 34));
+  imports::require_true(!accepted_lower_hex.is_err(), "strict JSON lower_hex must decode");
+  val Result<List<int>, EncodeError> wire_lower_hex = imports::encode(accepted_lower_hex.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_lower_hex.is_err(), "strict JSON lower_hex must encode");
+  imports::require_true(imports::bytes_equal(wire_lower_hex.unwrap(), new List<int>(34, 195, 169, 34)), "strict JSON lower_hex golden output");
+  val Result<DecodedValue, DecodeError> accepted_upper_hex = imports::decode_default(new List<int>(34, 92, 117, 48, 48, 69, 57, 34));
+  imports::require_true(!accepted_upper_hex.is_err(), "strict JSON upper_hex must decode");
+  val Result<List<int>, EncodeError> wire_upper_hex = imports::encode(accepted_upper_hex.unwrap().value, imports::default_encode_options());
+  imports::require_true(!wire_upper_hex.is_err(), "strict JSON upper_hex must encode");
+  imports::require_true(imports::bytes_equal(wire_upper_hex.unwrap(), new List<int>(34, 195, 169, 34)), "strict JSON upper_hex golden output");
+  return;
+}
+
+// Distinct ASCII keys collide under the current rolling hash (914019929).
+// Hash identity is not field identity; escaped spellings must still match.
+fnc check_exact_key_collision(): void {
+  val Result<DecodedValue, DecodeError> first = imports::decode_default(new List<int>(123, 34, 87, 77, 101, 72, 112, 65, 66, 34, 58, 49, 44, 34, 84, 90, 73, 114, 75, 88, 72, 34, 58, 50, 125));
+  imports::require_true(!first.is_err(), "equal-hash distinct keys must decode");
+  val Result<List<int>, EncodeError> first_wire = imports::encode(first.unwrap().value, imports::default_encode_options());
+  imports::require_true(!first_wire.is_err(), "equal-hash distinct keys must encode");
+  imports::require_true(imports::bytes_equal(first_wire.unwrap(), new List<int>(123, 34, 87, 77, 101, 72, 112, 65, 66, 34, 58, 49, 44, 34, 84, 90, 73, 114, 75, 88, 72, 34, 58, 50, 125)), "collision preserves both values and order");
+  val Result<DecodedValue, DecodeError> reversed = imports::decode_default(new List<int>(123, 34, 84, 90, 73, 114, 75, 88, 72, 34, 58, 50, 44, 34, 87, 77, 101, 72, 112, 65, 66, 34, 58, 49, 125));
+  imports::require_true(!reversed.is_err(), "reverse collision order must decode");
+  val Result<List<int>, EncodeError> reversed_wire = imports::encode(reversed.unwrap().value, imports::default_encode_options());
+  imports::require_true(!reversed_wire.is_err(), "reverse collision order must encode");
+  imports::require_true(imports::bytes_equal(reversed_wire.unwrap(), new List<int>(123, 34, 84, 90, 73, 114, 75, 88, 72, 34, 58, 50, 44, 34, 87, 77, 101, 72, 112, 65, 66, 34, 58, 49, 125)), "reverse collision preserves both values and order");
+  val DecodeAttempt duplicate = imports::decode_attempt(new List<int>(123, 34, 87, 77, 101, 72, 112, 65, 66, 34, 58, 49, 44, 34, 84, 90, 73, 114, 75, 88, 72, 34, 58, 50, 44, 34, 92, 117, 48, 48, 53, 55, 77, 101, 72, 112, 65, 66, 34, 58, 51, 125), imports::default_decode_options());
+  imports::require_int(duplicate.status, 2, "escaped duplicate after colliding key is rejected");
+  imports::require_true(duplicate.error.code == "duplicate_key", "collision is not duplicate until bytes agree");
+  imports::require_int(duplicate.value.kind, 0, "duplicate failure publishes no root");
+  return;
+}
+
+// Port occurrence and strict key pre-admission semantics from the metered
+// cursor stack (#64/#68) without replacing the scalar WireHashIndex.
+fnc check_key_admission_order(): void {
+  val DecodeAttempt strict = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(0,false,8,256,64,64,16,16,2));
+  imports::require_int(strict.status, 2, "strict duplicate before child");
+  imports::require_true(strict.error.code == "duplicate_key", "strict duplicate priority");
+  imports::require_int(strict.consumed, 16, "strict duplicate consumes no child");
+  imports::require_int(strict.value.kind, 0, "strict duplicate publishes no value");
+  val DecodeAttempt first_partial = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_partial.status, 1, "first-wins validates discarded child");
+  imports::require_int(first_partial.value.kind, 0, "first partial publishes no root");
+  val DecodeAttempt last_partial = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,91), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_partial.status, 1, "last-wins validates replacement child");
+  imports::require_int(last_partial.value.kind, 0, "last partial publishes no root");
+  val DecodeAttempt first_exact = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,125), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_exact.status, 0, "first-wins exact occurrence limit");
+  imports::require_int(first_exact.value.object_value[0].value.number_lexeme[0], 49, "first-wins retained first");
+  val DecodeAttempt last_exact = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,125), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_exact.status, 0, "last-wins exact occurrence limit");
+  imports::require_int(last_exact.value.object_value[0].value.number_lexeme[0], 50, "last-wins retained last");
+  val DecodeAttempt first_over = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,44,34,97,34,58,51,125), new DecodeOptions(1,false,8,256,64,64,16,16,2));
+  imports::require_int(first_over.status, 2, "first-wins cannot evade occurrence limit");
+  imports::require_true(first_over.error.code == "map_limit", "first over diagnostic");
+  val DecodeAttempt last_over = imports::decode_attempt(new List<int>(123,34,97,34,58,49,44,34,97,34,58,50,44,34,97,34,58,51,125), new DecodeOptions(2,false,8,256,64,64,16,16,2));
+  imports::require_int(last_over.status, 2, "last-wins cannot evade occurrence limit");
+  imports::require_true(last_over.error.code == "map_limit", "last over diagnostic");
+  return;
+}
+
 pub fnc run_json_tests(): void {
+  check_key_admission_order();
+  check_exact_key_collision();
+  check_nested_aggregate_wire_roundtrips();
+  check_ascii_json_grammar();
+  val DecodeAttempt incomplete_object = imports::decode_attempt(new List<int>(123), imports::default_decode_options());
+  imports::require_int(incomplete_object.status, 1, "opening object requires more input, not resource failure");
+  val DecodeAttempt empty_object = imports::decode_attempt(new List<int>(123,125), new DecodeOptions(0,false,128,64,64,64,64,16,0));
+  imports::require_int(empty_object.status, 0, "empty object allowed with zero entry limit");
+  val DecodeAttempt forbidden_member = imports::decode_attempt(new List<int>(123,34,97,34,58,49,125), new DecodeOptions(0,false,128,64,64,64,64,16,0));
+  imports::require_int(forbidden_member.status, 2, "nonempty object rejected with zero entry limit");
+  imports::require_true(forbidden_member.error.code == "map_limit", "zero map limit diagnostic preserved");
+  // Ordinary nesting and duplicate detection must survive index migration.
+  val Result<DecodedValue, DecodeError> nested_index = imports::decode_default(
+    new List<int>(123,34,97,34,58,123,34,98,34,58,49,125,44,34,99,34,58,123,34,100,34,58,50,125,125)
+  );
+  imports::require_true(!nested_index.is_err(), "ordinary nested JSON objects retain admission");
+  val Result<DecodedValue, DecodeError> nested_duplicate = imports::decode_default(
+    new List<int>(123,34,97,34,58,123,34,98,34,58,49,44,34,98,34,58,50,125,125)
+  );
+  imports::require_true(nested_duplicate.is_err(), "nested duplicate JSON key must reject");
+
+  // Control octets on both sides of the hexadecimal nibble boundary.
+  val Result<List<int>, EncodeError> control_encoded = imports::encode(
+    imports::value_string(new Utf8Text(new List<int>(0, 15, 16, 31))),
+    imports::default_encode_options()
+  );
+  imports::require_true(control_encoded.is_err() == false, "control octets encode");
+  imports::require_true(
+    imports::bytes_equal(control_encoded.unwrap(), new List<int>(
+      34, 92, 117, 48, 48, 48, 48, 92, 117, 48, 48, 48, 102,
+      92, 117, 48, 48, 49, 48, 92, 117, 48, 48, 49, 102, 34
+    )),
+    "control escapes preserve exact hexadecimal nibbles"
+  );
+
   // Regression for three-way merge corruption in decimal integer emission.
-  require_true(
-    bytes_equal(int_to_decimal_bytes(0), new List<int>(48)),
+  imports::require_true(
+    imports::bytes_equal(imports::int_to_decimal_bytes(0), new List<int>(48)),
     "decimal 0 emits exactly one zero"
   );
-  require_true(
-    bytes_equal(int_to_decimal_bytes(-17), new List<int>(45, 49, 55)),
+  imports::require_true(
+    imports::bytes_equal(imports::int_to_decimal_bytes(-17), new List<int>(45, 49, 55)),
     "negative decimal preserves sign and digit order"
   );
-  require_true(
-    bytes_equal(
-      int_to_decimal_bytes(9223372036854775807),
+  imports::require_true(
+    imports::bytes_equal(
+      imports::int_to_decimal_bytes(9223372036854775807),
       new List<int>(57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 55)
     ),
     "signed int64 maximum emits every digit"
   );
-  require_true(
-    bytes_equal(
-      int_to_decimal_bytes(-9223372036854775807 - 1),
+  imports::require_true(
+    imports::bytes_equal(
+      imports::int_to_decimal_bytes(-9223372036854775807 - 1),
       new List<int>(45, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 56, 48, 56)
     ),
     "signed int64 minimum does not overflow on absolute value"
@@ -61,22 +229,22 @@ pub fnc run_json_tests(): void {
     125
   );
 
-  val Result<DecodedValue, DecodeError> decoded_result = decode_default(rt borrow input);
-  require_true(decoded_result.is_err() == false, "JSON object should decode");
+  val Result<DecodedValue, DecodeError> decoded_result = imports::decode_default(rt borrow input);
+  imports::require_true(decoded_result.is_err() == false, "JSON object should decode");
 
   val DecodedValue decoded = decoded_result.unwrap();
-  require_int(decoded.value.kind, 6, "JSON root must be object");
-  require_int(decoded.value.object_value.length, 1, "JSON object must have one field");
-  require_int(decoded.value.object_value[0].value.kind, 5, "x must decode as array");
-  require_int(decoded.value.object_value[0].value.array_value.length, 3, "x array length");
+  imports::require_int(decoded.value.kind, 6, "JSON root must be object");
+  imports::require_int(decoded.value.object_value.length, 1, "JSON object must have one field");
+  imports::require_int(decoded.value.object_value[0].value.kind, 5, "x must decode as array");
+  imports::require_int(decoded.value.object_value[0].value.array_value.length, 3, "x array length");
 
-  val Result<List<int>, EncodeError> encoded_result = encode(
+  val Result<List<int>, EncodeError> encoded_result = imports::encode(
     decoded.value,
-    default_encode_options()
+    imports::default_encode_options()
   );
-  require_true(encoded_result.is_err() == false, "decoded JSON should re-encode");
-  require_true(
-    bytes_equal(
+  imports::require_true(encoded_result.is_err() == false, "decoded JSON should re-encode");
+  imports::require_true(
+    imports::bytes_equal(
       encoded_result.unwrap(),
       new List<int>(123, 34, 120, 34, 58, 91, 49, 44,
         116, 114, 117, 101, 44, 110, 117, 108, 108, 93, 125)
@@ -91,268 +259,275 @@ pub fnc run_json_tests(): void {
     34, 120, 34, 58, 50,
     125
   );
-  val Result<DecodedValue, DecodeError> duplicate_result = decode_default(rt borrow duplicate);
-  require_true(duplicate_result.is_err(), "duplicate JSON keys must reject by default");
+  val Result<DecodedValue, DecodeError> duplicate_result = imports::decode_default(rt borrow duplicate);
+  imports::require_true(duplicate_result.is_err(), "duplicate JSON keys must reject by default");
 
   val DecodeOptions duplicate_first = new DecodeOptions(
     1, false, 128, 64, 64, 64, 64, 16, 16
   );
-  val Result<DecodedValue, DecodeError> first_wins = decode(rt borrow duplicate, duplicate_first);
-  require_true(!first_wins.is_err(), "JSON first-wins duplicate policy must decode");
+  val Result<DecodedValue, DecodeError> first_wins = imports::decode(rt borrow duplicate, duplicate_first);
+  imports::require_true(!first_wins.is_err(), "JSON first-wins duplicate policy must decode");
   val DecodedValue first_value = first_wins.unwrap();
-  require_int(first_value.value.object_value.length, 1, "JSON first-wins must keep one member");
-  require_int(first_value.value.object_value[0].value.number_lexeme[0], 49, "JSON first-wins must preserve first value");
+  imports::require_int(first_value.value.object_value.length, 1, "JSON first-wins must keep one member");
+  imports::require_int(first_value.value.object_value[0].value.number_lexeme[0], 49, "JSON first-wins must preserve first value");
 
   val DecodeOptions duplicate_last = new DecodeOptions(
     2, false, 128, 64, 64, 64, 64, 16, 16
   );
-  val Result<DecodedValue, DecodeError> last_wins = decode(rt borrow duplicate, duplicate_last);
-  require_true(!last_wins.is_err(), "JSON last-wins duplicate policy must decode");
+  val Result<DecodedValue, DecodeError> last_wins = imports::decode(rt borrow duplicate, duplicate_last);
+  imports::require_true(!last_wins.is_err(), "JSON last-wins duplicate policy must decode");
   val DecodedValue last_value = last_wins.unwrap();
-  require_int(last_value.value.object_value.length, 1, "JSON last-wins must keep one member");
-  require_int(last_value.value.object_value[0].value.number_lexeme[0], 50, "JSON last-wins must preserve last value");
+  imports::require_int(last_value.value.object_value.length, 1, "JSON last-wins must keep one member");
+  imports::require_int(last_value.value.object_value[0].value.number_lexeme[0], 50, "JSON last-wins must preserve last value");
 
-  let JsonIncrementalDecoder decoder = new_incremental_decoder(default_decode_options());
+  let JsonIncrementalDecoder decoder = imports::new_incremental_decoder(imports::default_decode_options());
   val DecodeStep first = decoder.feed(new List<int>(123, 34, 120));
-  require_int(first.status, 0, "partial JSON must request more input");
+  imports::require_int(first.status, 0, "partial JSON must request more input");
 
   val DecodeStep second = decoder.feed(
     new List<int>(34, 58, 49, 125)
   );
-  require_int(second.status, 1, "completed incremental JSON must yield a value");
-  require_int(second.value.kind, 6, "incremental JSON root kind");
+  imports::require_int(second.status, 1, "completed incremental JSON must yield a value");
+  imports::require_int(second.value.kind, 6, "incremental JSON root kind");
 
-  let JsonIncrementalDecoder number_decoder = new_incremental_decoder(default_decode_options());
+  let JsonIncrementalDecoder number_decoder = imports::new_incremental_decoder(imports::default_decode_options());
   val DecodeStep number_partial = number_decoder.feed(new List<int>(49));
-  require_int(number_partial.status, 0, "chunk-terminal JSON number must wait for finish or a delimiter");
+  imports::require_int(number_partial.status, 0, "chunk-terminal JSON number must wait for finish or a delimiter");
 
   val DecodeStep number_finished = number_decoder.finish();
-  require_int(number_finished.status, 1, "finish must publish a complete terminal JSON number");
+  imports::require_int(number_finished.status, 1, "finish must publish a complete terminal JSON number");
 
-  val JsonIncrementalDecoder bad_utf8_decoder = new_incremental_decoder(default_decode_options());
+  val JsonIncrementalDecoder bad_utf8_decoder = imports::new_incremental_decoder(imports::default_decode_options());
   val DecodeStep bad_utf8 = bad_utf8_decoder.feed(
     new List<int>(34, 226, 40)
   );
-  require_int(
+  imports::require_int(
     bad_utf8.status,
     2,
     "invalid UTF-8 continuation must fail immediately even at a chunk boundary"
   );
 
-  require_true(
-    utf8_is_valid(new List<int>(240, 159, 152, 128)),
+  imports::require_true(
+    imports::utf8_is_valid(new List<int>(240, 159, 152, 128)),
     "valid four-byte UTF-8 scalar must be accepted"
   );
-  require_true(
-    !utf8_is_valid(new List<int>(192, 128)),
+  imports::require_true(
+    !imports::utf8_is_valid(new List<int>(192, 128)),
     "overlong UTF-8 must be rejected"
   );
-  require_int(
-    utf8_codepoint_count(new List<int>(65, 240, 159, 152, 128)),
+  imports::require_int(
+    imports::utf8_codepoint_count(new List<int>(65, 240, 159, 152, 128)),
     2,
     "UTF-8 scan must count ASCII and multibyte scalar values once"
   );
-  require_int(
-    utf8_codepoint_count(new List<int>(237, 160, 128)),
+  imports::require_int(
+    imports::utf8_codepoint_count(new List<int>(237, 160, 128)),
     -1,
     "UTF-8 scan must reject a surrogate encoding"
   );
-  require_true(
-    !utf8_is_valid(new List<int>(244, 144, 128, 128)),
+  imports::require_true(
+    !imports::utf8_is_valid(new List<int>(244, 144, 128, 128)),
     "UTF-8 scan must reject codepoints above U+10FFFF"
   );
-  require_true(
-    !utf8_is_valid(new List<int>(240, 159, 152)),
+  imports::require_true(
+    !imports::utf8_is_valid(new List<int>(240, 159, 152)),
     "UTF-8 scan must reject truncated four-byte sequences"
   );
 
   val DecodeOptions shallow = new DecodeOptions(
     0, false, 1, 64, 64, 64, 64, 16, 16
   );
-  val Result<DecodedValue, DecodeError> too_deep = decode(
+  val Result<DecodedValue, DecodeError> too_deep = imports::decode(
     new List<int>(91, 91, 48, 93, 93),
     shallow
   );
-  require_true(too_deep.is_err(), "JSON max_depth must reject before unbounded recursion");
+  imports::require_true(too_deep.is_err(), "JSON max_depth must reject before unbounded recursion");
 
   val DecodeOptions tiny_input = new DecodeOptions(
     0, false, 128, 1, 16, 16, 16, 16, 16
   );
-  val Result<DecodedValue, DecodeError> input_limited = decode(
+  val Result<DecodedValue, DecodeError> input_limited = imports::decode(
     new List<int>(91, 48, 93),
     tiny_input
   );
-  require_true(input_limited.is_err(), "JSON max_input_bytes must fail closed");
+  imports::require_true(input_limited.is_err(), "JSON max_input_bytes must fail closed");
 
   val DecodeOptions one_number_byte = new DecodeOptions(
     0, false, 128, 64, 64, 64, 1, 16, 16
   );
-  val Result<DecodedValue, DecodeError> number_exact = decode(
+  val Result<DecodedValue, DecodeError> number_exact = imports::decode(
     new List<int>(49),
     rt borrow one_number_byte
   );
-  require_true(!number_exact.is_err(), "JSON number at max_number_bytes must succeed");
+  imports::require_true(!number_exact.is_err(), "JSON number at max_number_bytes must succeed");
 
-  val Result<DecodedValue, DecodeError> number_over = decode(
+  val Result<DecodedValue, DecodeError> number_over = imports::decode(
     new List<int>(49, 50),
     one_number_byte
   );
-  require_true(number_over.is_err(), "JSON number over max_number_bytes must reject before growth");
+  imports::require_true(number_over.is_err(), "JSON number over max_number_bytes must reject before growth");
 
   val DecodeOptions one_string_byte = new DecodeOptions(
     0, false, 128, 64, 1, 64, 64, 16, 16
   );
-  val Result<DecodedValue, DecodeError> string_exact = decode(
+  val Result<DecodedValue, DecodeError> string_exact = imports::decode(
     new List<int>(34, 97, 34),
     rt borrow one_string_byte
   );
-  require_true(!string_exact.is_err(), "JSON string at max_string_bytes must succeed");
+  imports::require_true(!string_exact.is_err(), "JSON string at max_string_bytes must succeed");
 
-  val Result<DecodedValue, DecodeError> utf8_over = decode(
+  val Result<DecodedValue, DecodeError> utf8_over = imports::decode(
     new List<int>(34, 195, 169, 34),
     rt borrow one_string_byte
   );
-  require_true(utf8_over.is_err(), "JSON multibyte UTF-8 must preflight max_string_bytes");
+  imports::require_true(utf8_over.is_err(), "JSON multibyte UTF-8 must preflight max_string_bytes");
 
-  val Result<DecodedValue, DecodeError> escaped_utf8_over = decode(
+  val Result<DecodedValue, DecodeError> escaped_utf8_over = imports::decode(
     new List<int>(34, 92, 117, 48, 48, 101, 57, 34),
     one_string_byte
   );
-  require_true(escaped_utf8_over.is_err(), "JSON Unicode escape must preflight encoded string bytes");
+  imports::require_true(escaped_utf8_over.is_err(), "JSON Unicode escape must preflight encoded string bytes");
+
+  // Native UTF-8 boundary cases independent of the JSON decoder.
+  imports::require_true(!imports::utf8_is_valid(new List<int>(128)), "isolated continuation byte must reject");
+  imports::require_int(imports::utf8_codepoint_count(new List<int>()), 0, "empty UTF-8 contains zero scalars");
+  imports::require_int(imports::utf8_codepoint_count(new List<int>(195, 169)), 1, "two-byte UTF-8 counts as one scalar");
+  imports::require_true(!imports::utf8_is_valid(new List<int>(255)), "0xFF is not a valid Unicode lead byte");
+  imports::require_int(imports::utf8_codepoint_count(new List<int>(65, 66, 67)), 3, "three ASCII code points");
 
   // Adversarial JSON grammar: reject malformed tokens, never repair silently.
-  val Result<DecodedValue, DecodeError> trailing_comma = decode_default(
+  val Result<DecodedValue, DecodeError> trailing_comma = imports::decode_default(
     new List<int>(91, 49, 44, 93)
   );
-  require_true(trailing_comma.is_err(), "JSON array trailing comma must reject");
+  imports::require_true(trailing_comma.is_err(), "JSON array trailing comma must reject");
 
-  val Result<DecodedValue, DecodeError> leading_zero = decode_default(
+  val Result<DecodedValue, DecodeError> leading_zero = imports::decode_default(
     new List<int>(48, 49)
   );
-  require_true(leading_zero.is_err(), "JSON number with leading zero must reject");
+  imports::require_true(leading_zero.is_err(), "JSON number with leading zero must reject");
 
-  val Result<DecodedValue, DecodeError> truncated_exponent = decode_default(
+  val Result<DecodedValue, DecodeError> truncated_exponent = imports::decode_default(
     new List<int>(49, 101, 43)
   );
-  require_true(truncated_exponent.is_err(), "JSON truncated exponent must reject");
+  imports::require_true(truncated_exponent.is_err(), "JSON truncated exponent must reject");
 
-  val Result<DecodedValue, DecodeError> invalid_literal_case = decode_default(
+  val Result<DecodedValue, DecodeError> invalid_literal_case = imports::decode_default(
     new List<int>(78, 117, 108, 108)
   );
-  require_true(invalid_literal_case.is_err(), "JSON literal case is exact");
+  imports::require_true(invalid_literal_case.is_err(), "JSON literal case is exact");
 
-  val Result<DecodedValue, DecodeError> lone_high_surrogate = decode_default(
+  val Result<DecodedValue, DecodeError> lone_high_surrogate = imports::decode_default(
     new List<int>(34, 92, 117, 68, 56, 48, 48, 34)
   );
-  require_true(lone_high_surrogate.is_err(), "JSON lone high surrogate must reject");
+  imports::require_true(lone_high_surrogate.is_err(), "JSON lone high surrogate must reject");
 
-  val Result<DecodedValue, DecodeError> invalid_escape = decode_default(
+  val Result<DecodedValue, DecodeError> invalid_escape = imports::decode_default(
     new List<int>(34, 92, 120, 34)
   );
-  require_true(invalid_escape.is_err(), "JSON invalid backslash escape must reject");
+  imports::require_true(invalid_escape.is_err(), "JSON invalid backslash escape must reject");
 
-  val Result<DecodedValue, DecodeError> trailing_second_value = decode_default(
+  val Result<DecodedValue, DecodeError> trailing_second_value = imports::decode_default(
     new List<int>(116, 114, 117, 101, 102, 97, 108, 115, 101)
   );
-  require_true(trailing_second_value.is_err(), "JSON second root value must reject");
+  imports::require_true(trailing_second_value.is_err(), "JSON second root value must reject");
 
   // Distinguish exact parser diagnostics from the weaker is_err() assertion.
   // decode_attempt is the guest decoder itself, not a host JSON replacement.
-  val DecodeAttempt leading_zero_detail = decode_attempt(
+  val DecodeAttempt leading_zero_detail = imports::decode_attempt(
     new List<int>(48, 49),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(leading_zero_detail.status, 2, "leading zero must be a grammar failure");
-  require_true(
+  imports::require_int(leading_zero_detail.status, 2, "leading zero must be a grammar failure");
+  imports::require_true(
     leading_zero_detail.error.code == "invalid_number",
     "leading zero must classify as invalid_number"
   );
 
-  val DecodeAttempt incomplete_exponent_detail = decode_attempt(
+  val DecodeAttempt incomplete_exponent_detail = imports::decode_attempt(
     new List<int>(49, 101, 43),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(
+  imports::require_int(
     incomplete_exponent_detail.status,
     1,
     "incomplete JSON exponent must request more bytes before finalization"
   );
-  require_true(
+  imports::require_true(
     incomplete_exponent_detail.error.code == "unexpected_eof",
     "incomplete JSON exponent must carry unexpected_eof"
   );
 
-  val DecodeAttempt lone_surrogate_detail = decode_attempt(
+  val DecodeAttempt lone_surrogate_detail = imports::decode_attempt(
     new List<int>(34, 92, 117, 68, 56, 48, 48, 34),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(lone_surrogate_detail.status, 2, "lone high surrogate must reject");
-  require_true(
+  imports::require_int(lone_surrogate_detail.status, 2, "lone high surrogate must reject");
+  imports::require_true(
     lone_surrogate_detail.error.code == "invalid_surrogate_pair",
     "lone high surrogate must have a stable error classification"
   );
 
-  val DecodeAttempt invalid_escape_detail = decode_attempt(
+  val DecodeAttempt invalid_escape_detail = imports::decode_attempt(
     new List<int>(34, 92, 120, 34),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(invalid_escape_detail.status, 2, "invalid backslash escape must reject");
-  require_true(
+  imports::require_int(invalid_escape_detail.status, 2, "invalid backslash escape must reject");
+  imports::require_true(
     invalid_escape_detail.error.code == "invalid_escape",
     "invalid JSON escape must classify as invalid_escape"
   );
 
-  val DecodeAttempt trailing_second_value_detail = decode_attempt(
+  val DecodeAttempt trailing_second_value_detail = imports::decode_attempt(
     new List<int>(116, 114, 117, 101, 102, 97, 108, 115, 101),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(trailing_second_value_detail.status, 2, "extra root value must reject");
-  require_true(
+  imports::require_int(trailing_second_value_detail.status, 2, "extra root value must reject");
+  imports::require_true(
     trailing_second_value_detail.error.code == "trailing_data",
     "extra JSON root value must classify as trailing_data"
   );
 
   // Pin the remaining malformed JSON classifications in the real guest API.
-  val DecodeAttempt trailing_comma_detail = decode_attempt(
+  val DecodeAttempt trailing_comma_detail = imports::decode_attempt(
     new List<int>(91, 49, 44, 93),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(trailing_comma_detail.status, 2, "trailing comma is a grammar error");
-  require_true(
+  imports::require_int(trailing_comma_detail.status, 2, "trailing comma is a grammar error");
+  imports::require_true(
     trailing_comma_detail.error.code == "unexpected_token",
     "trailing comma must classify as unexpected_token"
   );
 
-  val DecodeAttempt invalid_literal_detail = decode_attempt(
+  val DecodeAttempt invalid_literal_detail = imports::decode_attempt(
     new List<int>(78, 117, 108, 108),
-    default_decode_options()
+    imports::default_decode_options()
   );
-  require_int(invalid_literal_detail.status, 2, "literal case must be exact");
-  require_true(
+  imports::require_int(invalid_literal_detail.status, 2, "literal case must be exact");
+  imports::require_true(
     invalid_literal_detail.error.code == "unexpected_token",
     "incorrect JSON literal case must classify as unexpected_token"
   );
 
   // Incremental parsers may request more bytes mid-stream; EOF must commit
   // an error, never publish a partial number as a successful root.
-  let JsonIncrementalDecoder bad_exponent_stream = new_incremental_decoder(
-    default_decode_options()
+  let JsonIncrementalDecoder bad_exponent_stream = imports::new_incremental_decoder(
+    imports::default_decode_options()
   );
   val DecodeStep bad_exponent_chunk = bad_exponent_stream.feed(
     new List<int>(49, 101, 43)
   );
-  require_int(
+  imports::require_int(
     bad_exponent_chunk.status,
     0,
     "partial exponent must remain pending before EOF"
   );
   val DecodeStep bad_exponent_finish = bad_exponent_stream.finish();
-  require_int(
+  imports::require_int(
     bad_exponent_finish.status,
     2,
     "partial exponent at EOF must fail, never decode as a number"
   );
-  require_true(
+  imports::require_true(
     bad_exponent_finish.error.code == "unexpected_eof",
     "partial exponent finalization must retain unexpected_eof classification"
   );
@@ -360,20 +535,20 @@ pub fnc run_json_tests(): void {
   val DecodeOptions one_array_entry = new DecodeOptions(
     0, false, 128, 64, 64, 64, 64, 1, 16
   );
-  val Result<DecodedValue, DecodeError> array_over = decode(
+  val Result<DecodedValue, DecodeError> array_over = imports::decode(
     new List<int>(91, 48, 44, 49, 93),
     one_array_entry
   );
-  require_true(array_over.is_err(), "JSON array must enforce max_array_entries before parsing the next item");
+  imports::require_true(array_over.is_err(), "JSON array must enforce max_array_entries before parsing the next item");
 
   val DecodeOptions one_map_entry = new DecodeOptions(
     0, false, 128, 64, 64, 64, 64, 16, 1
   );
-  val Result<DecodedValue, DecodeError> object_over = decode(
+  val Result<DecodedValue, DecodeError> object_over = imports::decode(
     new List<int>(123, 34, 97, 34, 58, 48, 44, 34, 98, 34, 58, 49, 125),
     one_map_entry
   );
-  require_true(object_over.is_err(), "JSON object must enforce max_map_entries before parsing the next member");
+  imports::require_true(object_over.is_err(), "JSON object must enforce max_map_entries before parsing the next member");
 
   return;
 }
