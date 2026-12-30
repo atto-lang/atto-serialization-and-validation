@@ -50,7 +50,7 @@ This describes intended scope, not a verified feature matrix. Consult the source
 - `src/protobuf/zorde.ores` — report-only schema-field admission with bounded budgets and explicit unknown field policy, not a typed proof.
 - `src/validation/validation.ores` — reflection-free validation rules, bounded error collection, object schemas, type/length/item/numeric checks, ASCII/email/UUID/URL checks, uniqueness, unknown-field policy, and `ValidValue` typestate wrappers.
 - `src/schema/metadata.ores` + `src/schema/object_codec.ores` — compiler-generated static field metadata and metadata-driven validated JSON object projection.
-- native Oreslang tests under `tests/`.
+- native AttoLang tests under `tests/`.
 AttoLang is the canonical project name; new source, examples and documentation use `.atto` and the `atto-lang` repository organization. This README defines scope, not feature readiness.
 
 **Acceptance:** name exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
@@ -76,8 +76,8 @@ See [bounded Rust reference models](docs/ACTOR_DATA_HOST_REFERENCES.md). These a
 
 Exact wire semantics are preferred over lossy coercion. The current baseline therefore rejects features whose exact primitive/runtime representation has not landed yet:
 
-- MessagePack float32/float64 markers and uint64 values above signed Oreslang `int` when materialization is requested;
-- CBOR float16/32/64, tags, indefinite-length items, and uint64 values above signed Oreslang `int`;
+- MessagePack float32/float64 markers and uint64 values above signed AttoLang `int` when materialization is requested;
+- CBOR float16/32/64, tags, indefinite-length items, and uint64 values above signed AttoLang `int`;
 - deprecated Protobuf group wire types.
 
 Protobuf wire-type-0 values above signed `int` are still accepted and preserved as exact raw varint bytes so unknown fields round-trip without narrowing.
