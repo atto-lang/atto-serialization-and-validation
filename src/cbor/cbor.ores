@@ -85,8 +85,8 @@ fnc read_uint_be(CborCursor mut cursor, int width): int {
     if cursor.failed then
       return 0;
     fi
-    value = (value * 256) + byte;
-    i = i + 1;
+    set value <- (value * 256) + byte;
+    set i <- i + 1;
   done
 
   return value;
@@ -133,11 +133,11 @@ fnc read_argument(
       if i >= 8 then
         break;
       fi
-      value = (value * 256) + read_u8(cursor);
+      set value <- (value * 256) + read_u8(cursor);
       if cursor.failed then
         return 0;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
     return value;
   fi
@@ -180,7 +180,7 @@ fnc read_bytes(
       break;
     fi
     output.add(cursor.input[cursor.index + i]);
-    i = i + 1;
+    set i <- i + 1;
   done
   cursor.index = cursor.index + length;
 
@@ -235,7 +235,7 @@ fnc decode_array(
     fi
 
     values.add(value);
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return value_array(values);
@@ -283,7 +283,7 @@ fnc decode_map(
     fi
 
     if key.kind != 3 then
-      all_text_keys = false;
+      set all_text_keys <- false;
     fi
 
     val int hash = value_index_hash(rt borrow key, rt borrow mut cursor.key_budget);
@@ -312,7 +312,7 @@ fnc decode_map(
       entries.add(new MapEntry(key, member_value));
     fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   if all_text_keys then
@@ -495,8 +495,8 @@ fnc append_uint_be(
     if i >= width then
       break;
     fi
-    divisor = divisor * 256;
-    i = i + 1;
+    set divisor <- divisor * 256;
+    set i <- i + 1;
   done
 
   let int remaining = value;
@@ -509,13 +509,13 @@ fnc append_uint_be(
 
     let int byte = wire_floor_div(remaining, divisor);
     append_byte(writer, byte);
-    remaining = Integer.rem(remaining, divisor);
+    set remaining <- Integer.rem(remaining, divisor);
 
     if divisor > 1 then
-      divisor = wire_floor_div(divisor, 256);
+      set divisor <- wire_floor_div(divisor, 256);
     fi
 
-    j = j + 1;
+    set j <- j + 1;
   done
 
   return;

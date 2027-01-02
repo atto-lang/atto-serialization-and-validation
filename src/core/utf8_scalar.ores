@@ -8,10 +8,10 @@ pub fnc utf8_scalar_count(List<int> bytes): int {
   let int index = 0;
   loop do
     if index >= bytes.length then break; fi
-    state = utf8_step(state, bytes[index]);
+    set state <- utf8_step(state, bytes[index]);
     if state < 0 then return -1; fi
-    if state == 0 then count = count + 1; fi
-    index = index + 1;
+    if state == 0 then set count <- count + 1; fi
+    set index <- index + 1;
   done
   if state != 0 then return -1; fi
   return count;

@@ -86,7 +86,7 @@ pub fnc zorde_validate_protobuf_wire(
 
     rule_indexes.set(rule.field_number, i);
     occurrences.add(0);
-    i = i + 1;
+    set i <- i + 1;
   done
 
   let int field_index = 0;
@@ -123,7 +123,7 @@ pub fnc zorde_validate_protobuf_wire(
         "Protobuf re-encoded message exceeds input byte budget");
       return report;
     fi
-    total_reencoded_wire_bytes = total_reencoded_wire_bytes + wire_bytes;
+    set total_reencoded_wire_bytes <- total_reencoded_wire_bytes + wire_bytes;
 
     val int payload_bytes = proto_field_payload_wire_bytes(field);
     if !rule_indexes.contains(field.field_number) then
@@ -150,10 +150,10 @@ pub fnc zorde_validate_protobuf_wire(
     if report.truncated then
       return report;
     fi
-    field_index = field_index + 1;
+    set field_index <- field_index + 1;
   done
 
-  i = 0;
+  set i <- 0;
   loop do
     if i >= rules.length then
       break;
@@ -165,7 +165,7 @@ pub fnc zorde_validate_protobuf_wire(
     if report.truncated then
       return report;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return report;

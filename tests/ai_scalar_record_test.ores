@@ -65,7 +65,7 @@ fnc ai_many_fields(int count): CodecTypeMeta {
     fields.push(codec_field(
       rt borrow key, rt borrow key, index + 1, false, kind_rule(3)
     ));
-    index = index + 1;
+    set index <- index + 1;
   done
   return codec_type(
     new Utf8Text(new List<int>(65, 105, 66, 111, 117, 110, 100)),
@@ -80,7 +80,7 @@ fnc ai_repeated_ascii_name(int count): Utf8Text {
   loop do
     if index >= count then break; fi
     bytes.push(65);
-    index = index + 1;
+    set index <- index + 1;
   done
   return new Utf8Text(bytes);
 }
@@ -111,7 +111,7 @@ fnc ai_padded_metadata(int padding): CodecTypeMeta {
     loop do
       if n >= padding then break; fi
       bytes.push(97);
-      n = n + 1;
+      set n <- n + 1;
     done
     for const digit of int_to_decimal_bytes(index) do
       bytes.push(digit);
@@ -119,7 +119,7 @@ fnc ai_padded_metadata(int padding): CodecTypeMeta {
     val Utf8Text key = new Utf8Text(bytes);
     fields.push(codec_field(rt borrow key, rt borrow key,
       index + 1, false, kind_rule(3)));
-    index = index + 1;
+    set index <- index + 1;
   done
   return codec_type(
     new Utf8Text(new List<int>(65,105,65,103,103,114,101,103,97,116,101)),

@@ -15,7 +15,7 @@ async fnc drain_channel(Channel<Option<int>> input): int {
       return total;
     fi
 
-    total = total + frame.unwrap();
+    set total <- total + frame.unwrap();
   done
 }
 

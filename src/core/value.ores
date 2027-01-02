@@ -129,7 +129,7 @@ pub fnc int_to_decimal_bytes(int value): List<int> {
   else
     // Negating positive int64 is safe, including Long.MAX_VALUE.
     // Keeping the magnitude negative also supports Long.MIN_VALUE.
-    remaining = -value;
+    set remaining <- -value;
   fi
 
   // Decimal long division by powers of ten, with at most nine subtractions
@@ -150,11 +150,11 @@ pub fnc int_to_decimal_bytes(int value): List<int> {
     let int digit = 0;
     loop do
       if remaining > -place then break; fi
-      remaining = remaining + place;
-      digit = digit + 1;
+      set remaining <- remaining + place;
+      set digit <- digit + 1;
     done
     if digit != 0 || started then
-      started = true;
+      set started <- true;
       output.add(48 + digit);
     fi
   done
@@ -262,7 +262,7 @@ pub fnc bytes_equal(List<int> left, List<int> right): bool {
     if left[i] != right[i] then
       return false;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return true;
@@ -291,16 +291,16 @@ fnc object_find_index_borrow(borrow Value object, borrow Utf8Text key): int {
           break;
         fi
         if current_bytes[j] != search_bytes[j] then
-          equal = false;
+          set equal <- false;
           break;
         fi
-        j = j + 1;
+        set j <- j + 1;
       done
       if equal then
         return i;
       fi
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return -1;
@@ -331,7 +331,7 @@ fnc hash_mix(int hash, int value): int {
 pub fnc bytes_hash(List<int> bytes): int {
   let int hash = 1469598103934665603;
   for const byte of bytes do
-    hash = hash_mix(hash, byte);
+    set hash <- hash_mix(hash, byte);
   done
   return hash;
 }
@@ -377,7 +377,7 @@ fnc value_hash_bounded(
 
   if value.kind == 5 then
     for const item of value.array_value do
-      hash = hash_mix(hash, value_hash_bounded(item, depth + 1, max_depth));
+      set hash <- hash_mix(hash, value_hash_bounded(item, depth + 1, max_depth));
     done
     return hash_mix(hash, value.array_value.size);
   fi
@@ -391,17 +391,17 @@ fnc value_hash_bounded(
         text_hash(member.key),
         value_hash_bounded(member.value, depth + 1, max_depth)
       );
-      aggregate_xor = aggregate_xor ^ pair_hash;
-      aggregate_sum = aggregate_sum + pair_hash;
+      set aggregate_xor <- aggregate_xor ^ pair_hash;
+      set aggregate_sum <- aggregate_sum + pair_hash;
     done
 
-    hash = hash_mix(hash, aggregate_xor);
-    hash = hash_mix(hash, aggregate_sum);
+    set hash <- hash_mix(hash, aggregate_xor);
+    set hash <- hash_mix(hash, aggregate_sum);
     return hash_mix(hash, value.object_value.size);
   fi
 
   if value.kind == 7 then
-    hash = hash_mix(hash, value.extension_type);
+    set hash <- hash_mix(hash, value.extension_type);
     return hash_mix(hash, bytes_hash(value.bytes_value));
   fi
 
@@ -414,12 +414,12 @@ fnc value_hash_bounded(
         value_hash_bounded(entry.key, depth + 1, max_depth),
         value_hash_bounded(entry.value, depth + 1, max_depth)
       );
-      aggregate_xor = aggregate_xor ^ pair_hash;
-      aggregate_sum = aggregate_sum + pair_hash;
+      set aggregate_xor <- aggregate_xor ^ pair_hash;
+      set aggregate_sum <- aggregate_sum + pair_hash;
     done
 
-    hash = hash_mix(hash, aggregate_xor);
-    hash = hash_mix(hash, aggregate_sum);
+    set hash <- hash_mix(hash, aggregate_xor);
+    set hash <- hash_mix(hash, aggregate_sum);
     return hash_mix(hash, value.map_value.size);
   fi
 
@@ -486,7 +486,7 @@ fnc value_deep_equal_bounded(
       ) then
         return false;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
     return true;
   fi
@@ -516,7 +516,7 @@ fnc value_deep_equal_bounded(
         indices.add(i);
         buckets.set(hash, indices);
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
 
     for const a of left.object_value do
@@ -536,7 +536,7 @@ fnc value_deep_equal_bounded(
         if text_equal(a.key, b.key) &&
            value_deep_equal_bounded(a.value, b.value, depth + 1, max_depth) then
           used[index] = true;
-          matched = true;
+          set matched <- true;
           break;
         fi
       done
@@ -586,7 +586,7 @@ fnc value_deep_equal_bounded(
         indices.add(i);
         buckets.set(hash, indices);
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
 
     for const a of left.map_value do
@@ -606,7 +606,7 @@ fnc value_deep_equal_bounded(
         if value_deep_equal_bounded(a.key, b.key, depth + 1, max_depth) &&
            value_deep_equal_bounded(a.value, b.value, depth + 1, max_depth) then
           used[index] = true;
-          matched = true;
+          set matched <- true;
           break;
         fi
       done
@@ -661,7 +661,7 @@ fnc fuel_hash_bytes(
     if !value_fuel_charge(fuel, 1) then
       return new ValueHashAttempt(false, 0);
     fi
-    hash = hash_mix(hash, byte);
+    set hash <- hash_mix(hash, byte);
   done
   return new ValueHashAttempt(true, hash);
 }
@@ -683,7 +683,7 @@ fnc fuel_equal_bytes(
     if left[i] != right[i] then
       return new ValueEqualAttempt(true, false);
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return new ValueEqualAttempt(true, true);
 }
@@ -716,14 +716,14 @@ fnc value_hash_fuel_depth(
      value.kind == 4 || value.kind == 7 then
     let ValueHashAttempt payload = new ValueHashAttempt(false, 0);
     if value.kind == 2 then
-      payload = fuel_hash_bytes(value.number_lexeme, fuel);
+      set payload <- fuel_hash_bytes(value.number_lexeme, fuel);
     elseif value.kind == 3 then
-      payload = fuel_hash_bytes(value.string_value.bytes, fuel);
+      set payload <- fuel_hash_bytes(value.string_value.bytes, fuel);
     else
-      payload = fuel_hash_bytes(value.bytes_value, fuel);
+      set payload <- fuel_hash_bytes(value.bytes_value, fuel);
     fi
     if !payload.completed then return payload; fi
-    if value.kind == 7 then hash = hash_mix(hash, value.extension_type); fi
+    if value.kind == 7 then set hash <- hash_mix(hash, value.extension_type); fi
     return new ValueHashAttempt(true, hash_mix(hash, payload.hash));
   fi
   if value.kind == 5 then
@@ -731,7 +731,7 @@ fnc value_hash_fuel_depth(
       val ValueHashAttempt child = value_hash_fuel_depth(
         rt borrow item, depth + 1, fuel);
       if !child.completed then return child; fi
-      hash = hash_mix(hash, child.hash);
+      set hash <- hash_mix(hash, child.hash);
     done
     return new ValueHashAttempt(true, hash_mix(hash, value.array_value.size));
   fi
@@ -746,11 +746,11 @@ fnc value_hash_fuel_depth(
         rt borrow member.value, depth + 1, fuel);
       if !child.completed then return child; fi
       val int pair_hash = hash_mix(key_hash.hash, child.hash);
-      aggregate_xor = aggregate_xor ^ pair_hash;
-      aggregate_sum = aggregate_sum + pair_hash;
+      set aggregate_xor <- aggregate_xor ^ pair_hash;
+      set aggregate_sum <- aggregate_sum + pair_hash;
     done
-    hash = hash_mix(hash, aggregate_xor);
-    hash = hash_mix(hash, aggregate_sum);
+    set hash <- hash_mix(hash, aggregate_xor);
+    set hash <- hash_mix(hash, aggregate_sum);
     return new ValueHashAttempt(true, hash_mix(hash, value.object_value.size));
   fi
   if value.kind == 8 then
@@ -762,11 +762,11 @@ fnc value_hash_fuel_depth(
         rt borrow entry.value, depth + 1, fuel);
       if !child.completed then return child; fi
       val int pair_hash = hash_mix(key_hash.hash, child.hash);
-      aggregate_xor = aggregate_xor ^ pair_hash;
-      aggregate_sum = aggregate_sum + pair_hash;
+      set aggregate_xor <- aggregate_xor ^ pair_hash;
+      set aggregate_sum <- aggregate_sum + pair_hash;
     done
-    hash = hash_mix(hash, aggregate_xor);
-    hash = hash_mix(hash, aggregate_sum);
+    set hash <- hash_mix(hash, aggregate_xor);
+    set hash <- hash_mix(hash, aggregate_sum);
     return new ValueHashAttempt(true, hash_mix(hash, value.map_value.size));
   fi
   fuel.remaining = 0;
@@ -835,7 +835,7 @@ fnc value_equal_fuel_depth(
         rt borrow right.array_value[index],
         depth + 1, fuel);
       if !child.completed || !child.equal then return child; fi
-      index = index + 1;
+      set index <- index + 1;
     done
     return new ValueEqualAttempt(true, true);
   fi
@@ -870,12 +870,12 @@ fnc value_equal_fuel_depth(
             if !value_equal.completed then return value_equal; fi
             if value_equal.equal then
               used[index] = true;
-              matched = true;
+              set matched <- true;
               break;
             fi
           fi
         fi
-        index = index + 1;
+        set index <- index + 1;
       done
       if !matched then return new ValueEqualAttempt(true, false); fi
     done
@@ -911,12 +911,12 @@ fnc value_equal_fuel_depth(
             if !value_equal.completed then return value_equal; fi
             if value_equal.equal then
               used[index] = true;
-              matched = true;
+              set matched <- true;
               break;
             fi
           fi
         fi
-        index = index + 1;
+        set index <- index + 1;
       done
       if !matched then return new ValueEqualAttempt(true, false); fi
     done
@@ -948,8 +948,8 @@ pub fnc parse_int(Value value): IntParse {
   let int i = 0;
   let bool negative = false;
   if bytes[0] == 45 then
-    negative = true;
-    i = 1;
+    set negative <- true;
+    set i <- 1;
     if i >= bytes.size then
       return new IntParse(false, 0);
     fi
@@ -982,15 +982,15 @@ pub fnc parse_int(Value value): IntParse {
          (result == negative_cutoff && digit > 8) then
         return new IntParse(false, 0);
       fi
-      result = result * 10 - digit;
+      set result <- result * 10 - digit;
     else
       if result > positive_cutoff ||
          (result == positive_cutoff && digit > 7) then
         return new IntParse(false, 0);
       fi
-      result = result * 10 + digit;
+      set result <- result * 10 + digit;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return new IntParse(true, result);
@@ -1046,7 +1046,7 @@ pub fnc value_lookup_path(
     if next.is_err() then
       return Err("dynamic path segment not found or has wrong type");
     fi
-    current = next.unwrap();
+    set current <- next.unwrap();
   done
 
   return Ok(current);
@@ -1063,7 +1063,7 @@ fnc checked_bytes_equal(borrow List<int> left, borrow List<int> right, borrow mu
   loop do
     if i >= left.size then break; fi
     if left[i] != right[i] then return 0; fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return 1;
 }
@@ -1076,8 +1076,8 @@ fnc checked_bytes_hash(borrow List<int> bytes, borrow mut WireWorkBudget budget,
   loop do
     if i >= bytes.size then break; fi
     // Bounded modular arithmetic, including malformed caller-owned bytes.
-    hash = Integer.mod(hash * 257 + Integer.mod(bytes[i], 2147483647), 2147483647);
-    i = i + 1;
+    set hash <- Integer.mod(hash * 257 + Integer.mod(bytes[i], 2147483647), 2147483647);
+    set i <- i + 1;
   done
   return hash;
 }
@@ -1148,7 +1148,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
       if i >= left.array_value.size then break; fi
       val int status = equal_bounded(rt borrow left.array_value[i], rt borrow right.array_value[i], rt borrow mut budget, depth + 1);
       if status != 1 then return status; fi
-      i = i + 1;
+      set i <- i + 1;
     done
     return 1;
   fi
@@ -1167,7 +1167,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
       val int hash = text_index_hash(rt borrow right.object_value[i].key, rt borrow mut budget);
       if hash < 0 || buckets.insert(hash) != i then return -1; fi
       used.add(false);
-      i = i + 1;
+      set i <- i + 1;
     done
     let int li = 0;
     loop do
@@ -1180,7 +1180,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
         val int ri = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
         if ri == -2 then return -1; fi
         if ri == -1 then break; fi
-        after = ri;
+        set after <- ri;
         if used[ri] then continue; fi
         val int key_status = checked_bytes_equal(rt borrow left.object_value[li].key.bytes, rt borrow right.object_value[ri].key.bytes, rt borrow mut budget);
         if key_status < 0 then return -1; fi
@@ -1189,13 +1189,13 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
           if value_status < 0 then return -1; fi
           if value_status == 1 then
             used[ri] = true;
-            matched = true;
+            set matched <- true;
             break;
           fi
         fi
       done
       if !matched then return 0; fi
-      li = li + 1;
+      set li <- li + 1;
     done
     return 1;
   fi
@@ -1214,7 +1214,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
       val int hash = value_index_hash(rt borrow right.map_value[i].key, rt borrow mut budget);
       if hash < 0 || buckets.insert(hash) != i then return -1; fi
       used.add(false);
-      i = i + 1;
+      set i <- i + 1;
     done
     let int li = 0;
     loop do
@@ -1227,7 +1227,7 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
         val int ri = index_find_checked(rt borrow mut buckets, rt borrow mut budget, hash, after);
         if ri == -2 then return -1; fi
         if ri == -1 then break; fi
-        after = ri;
+        set after <- ri;
         if used[ri] then continue; fi
         val int key_status = equal_bounded(rt borrow left.map_value[li].key, rt borrow right.map_value[ri].key, rt borrow mut budget, depth + 1);
         if key_status < 0 then return -1; fi
@@ -1236,13 +1236,13 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
           if value_status < 0 then return -1; fi
           if value_status == 1 then
             used[ri] = true;
-            matched = true;
+            set matched <- true;
             break;
           fi
         fi
       done
       if !matched then return 0; fi
-      li = li + 1;
+      set li <- li + 1;
     done
     return 1;
   fi
@@ -1260,7 +1260,7 @@ pub fnc map_index_lookup_checked(borrow List<MapEntry> entries, borrow mut WireH
     val int status = value_deep_equal_checked(rt borrow entries[found].key, rt borrow key, rt borrow mut budget);
     if status < 0 then return -2; fi
     if status == 1 then return found; fi
-    after = found;
+    set after <- found;
   done
   return -2;
 }
@@ -1281,7 +1281,7 @@ pub fnc map_keys_checked(borrow List<MapEntry> entries, borrow mut WireWorkBudge
     if found == -2 then return -1; fi
     if found >= 0 then return 0; fi
     if buckets.insert(hash) != i then return -1; fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return 1;
 }
@@ -1306,10 +1306,10 @@ pub fnc object_keys_checked(borrow List<WireMember> members, borrow mut WireWork
       val int status = checked_bytes_equal(rt borrow members[i].key.bytes, rt borrow members[found].key.bytes, rt borrow mut budget);
       if status < 0 then return -1; fi
       if status == 1 then return 0; fi
-      after = found;
+      set after <- found;
     done
     if buckets.insert(hash) != i then return -1; fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return 1;
 }

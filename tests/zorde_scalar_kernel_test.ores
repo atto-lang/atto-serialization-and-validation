@@ -92,7 +92,7 @@ pub fnc main(): void {
   loop do
     if i >= 65537 then break; fi
     large_text.add(97);
-    i = i + 1;
+    set i <- i + 1;
   done
   require_true(!zorde_scalar_accepts(
     value_string(new Utf8Text(large_text)), rt borrow generous),
@@ -112,18 +112,18 @@ pub fnc main(): void {
   loop do
     if budget_index >= 21 then break; fi
     too_long_int.add(49);
-    budget_index = budget_index + 1;
+    set budget_index <- budget_index + 1;
   done
   require_true(!zorde_scalar_accepts(value_number_lexeme(too_long_int),
     zorde_scalar_int(minimum, maximum, new List<int>())),
     "21-byte signed int64 wire lexeme rejected by public adapter");
 
   val List<int> text_at_limit = new List<int>();
-  budget_index = 0;
+  set budget_index <- 0;
   loop do
     if budget_index >= 65536 then break; fi
     text_at_limit.add(97);
-    budget_index = budget_index + 1;
+    set budget_index <- budget_index + 1;
   done
   val ZordeScalarRule full_text = zorde_scalar_string(65536, 65536, new List<int>());
   require_true(zorde_scalar_accepts(
@@ -132,11 +132,11 @@ pub fnc main(): void {
   // Use a fresh buffer and an interval admitting 65537 scalars so this
   // tests the byte budget independently of the semantic upper bound.
   val List<int> text_over_limit = new List<int>();
-  budget_index = 0;
+  set budget_index <- 0;
   loop do
     if budget_index >= 65537 then break; fi
     text_over_limit.add(97);
-    budget_index = budget_index + 1;
+    set budget_index <- budget_index + 1;
   done
   require_true(!zorde_scalar_accepts(
     value_string(new Utf8Text(text_over_limit)), rt borrow generous),

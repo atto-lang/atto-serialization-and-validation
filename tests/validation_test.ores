@@ -155,7 +155,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if long_index >= 200 then break; fi
     long_bytes.add(97);
-    long_index = long_index + 1;
+    set long_index <- long_index + 1;
   done
   val Value long_string = value_string(new Utf8Text(long_bytes));
   let ValueWorkFuel short_fuel = new ValueWorkFuel(8);
@@ -261,7 +261,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if unique_index >= 32 then break; fi
     small_unique_items.add(value_int(unique_index));
-    unique_index = unique_index + 1;
+    set unique_index <- unique_index + 1;
   done
   val ValidationReport small_unique_report = validate_value(
     value_array(small_unique_items),
@@ -278,7 +278,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if at_index >= max_unique_validation_items() then break; fi
     at_unique_limit.add(value_int(at_index));
-    at_index = at_index + 1;
+    set at_index <- at_index + 1;
   done
   val ValidationReport at_unique_limit_report = validate_value(
     value_array(at_unique_limit), array_rule(-1, -1, true),
@@ -292,7 +292,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if over_index > max_unique_validation_items() then break; fi
     over_unique_budget.add(value_int(over_index));
-    over_index = over_index + 1;
+    set over_index <- over_index + 1;
   done
   val ValidationReport unique_limit_report = validate_value(
     value_array(over_unique_budget),
@@ -323,7 +323,7 @@ pub fnc run_validation_tests(): void {
       new List<int>(), new List<Value>(), new List<WireMember>(),
       new List<MapEntry>(), collision_index
     ));
-    collision_index = collision_index + 1;
+    set collision_index <- collision_index + 1;
   done
   val ValidationReport collision_report = validate_value(
     value_array(collision_values),
@@ -354,7 +354,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if schema_index > max_schema_fields() then break; fi
     oversized_schema_fields.push(field_rule(rt borrow username_key, false, false, any_rule()));
-    schema_index = schema_index + 1;
+    set schema_index <- schema_index + 1;
   done
   val ValidationReport oversized_schema = validate_object(
     value_object(new List<WireMember>()),
@@ -371,7 +371,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if fraction_digit >= 400 then break; fi
     huge_fraction.push(57);
-    fraction_digit = fraction_digit + 1;
+    set fraction_digit <- fraction_digit + 1;
   done
   val ValidationReport non_finite_conversion = validate_value(
     value_number_lexeme(huge_fraction),
@@ -421,7 +421,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if tiny_index >= 400 then break; fi
     underflow_lexeme.push(48);
-    tiny_index = tiny_index + 1;
+    set tiny_index <- tiny_index + 1;
   done
   underflow_lexeme.push(49);
   val ValidationReport positive_underflow = validate_value(
@@ -437,7 +437,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if lexeme_index >= 1025 then break; fi
     oversized_number.push(49);
-    lexeme_index = lexeme_index + 1;
+    set lexeme_index <- lexeme_index + 1;
   done
   val ValidationReport oversized_lexeme = validate_value(
     value_number_lexeme(oversized_number),
@@ -584,7 +584,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if key_index > max_schema_key_bytes() then break; fi
     oversized_key_bytes.add(97);
-    key_index = key_index + 1;
+    set key_index <- key_index + 1;
   done
   val List<WireMember> oversized_key_members = new List<WireMember>();
   oversized_key_members.add(new WireMember(
@@ -604,7 +604,7 @@ pub fnc run_validation_tests(): void {
     oversized_value_members.add(new WireMember(
       new Utf8Text(int_to_decimal_bytes(member_index)), value_int(member_index)
     ));
-    member_index = member_index + 1;
+    set member_index <- member_index + 1;
   done
   val ValidationReport too_many_members_report = validate_object(
     value_object(oversized_value_members), rt borrow open_schema,
@@ -727,8 +727,8 @@ pub fnc run_validation_tests(): void {
     if depth_index >= 64 then break; fi
     val List<Value> one_child = new List<Value>();
     one_child.add(at_depth_limit);
-    at_depth_limit = value_array(one_child);
-    depth_index = depth_index + 1;
+    set at_depth_limit <- value_array(one_child);
+    set depth_index <- depth_index + 1;
   done
   require_true(!validate_value_checked(
     rt borrow at_depth_limit, any_rule(), default_validation_options()
@@ -782,7 +782,7 @@ pub fnc run_validation_tests(): void {
     loop do
       if padding_index >= 1000 then break; fi
       padding.add(97);
-      padding_index = padding_index + 1;
+      set padding_index <- padding_index + 1;
     done
     val List<WireMember> one_field = new List<WireMember>();
     one_field.add(new WireMember(
@@ -790,7 +790,7 @@ pub fnc run_validation_tests(): void {
       value_string(new Utf8Text(padding))
     ));
     nested_work_values.add(value_object(one_field));
-    work_index = work_index + 1;
+    set work_index <- work_index + 1;
   done
 
   val Value nested_work = value_array(nested_work_values);
@@ -814,7 +814,7 @@ pub fnc run_validation_tests(): void {
   loop do
     if simple_index >= 64 then break; fi
     simple_work_values.add(value_int(simple_index));
-    simple_index = simple_index + 1;
+    set simple_index <- simple_index + 1;
   done
   require_true(report_is_valid(validate_value(
     value_array(simple_work_values), array_rule(-1, -1, true),

@@ -134,7 +134,7 @@ pub fnc check_metadata(CodecTypeMeta metadata): MetadataCheck {
       number_buckets.set(field.field_number, indices);
     fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return new MetadataCheck(true, metadata, new MetadataError("", -1, ""));

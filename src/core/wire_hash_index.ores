@@ -15,7 +15,7 @@ pub define class WireHashIndex as
     // Invalid capacities produce a disabled index, never a large allocation.
     let int bounded = capacity;
     if bounded < 1 || bounded > 1000000 || work_budget < 0 then
-      bounded = 0;
+      set bounded <- 0;
     fi
     self.capacity = bounded;
     self.slots = bounded > 256 ? 256 : bounded;
@@ -27,7 +27,7 @@ pub define class WireHashIndex as
     loop do
       if i >= self.slots then break; fi
       self.heads.add(-1);
-      i = i + 1;
+      set i <- i + 1;
     done
     return;
   }
@@ -74,17 +74,17 @@ pub define class WireHashIndex as
     fi
     let int cursor = -1;
     if after == -1 then
-      cursor = self.heads[Integer.mod(hash, self.slots)];
+      set cursor <- self.heads[Integer.mod(hash, self.slots)];
     else
       if self.hashes[after] != hash then return -2; fi
-      cursor = self.links[after];
+      set cursor <- self.links[after];
     fi
     loop do
       if cursor == -1 then return -1; fi
       if self.remaining <= 0 then return -2; fi
       self.remaining = self.remaining - 1;
       if self.hashes[cursor] == hash then return cursor; fi
-      cursor = self.links[cursor];
+      set cursor <- self.links[cursor];
     done
     return -2;
   }

@@ -26,8 +26,8 @@ pub fnc refined_int_schema_valid(
   for const hole of excluded do
     if hole < minimum || hole > maximum then return false; fi
     if has_prior && hole <= prior then return false; fi
-    prior = hole;
-    has_prior = true;
+    set prior <- hole;
+    set has_prior <- true;
   done
 
   // Exclusions cannot cover every value in a nonempty interval. Check
@@ -38,11 +38,11 @@ pub fnc refined_int_schema_valid(
     let bool complete = true;
     for const hole of excluded do
       if hole != next then
-        complete = false;
+        set complete <- false;
         break;
       fi
       if next == maximum then break; fi
-      next = next + 1;
+      set next <- next + 1;
     done
     if complete && prior == maximum then return false; fi
   fi

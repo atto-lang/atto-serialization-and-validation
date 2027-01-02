@@ -11,7 +11,7 @@ fnc check(int n, String expected): void {
   loop do
     if i >= got.length then break; fi
     imports::require_int(got[i], want.byte_at(i), "exact decimal byte");
-    i = i + 1;
+    set i <- i + 1;
   done
   return;
 }

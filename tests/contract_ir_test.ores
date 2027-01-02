@@ -11,7 +11,7 @@ import fnc check_static_contract_ir, decode_static_contract_json_attempt from '.
 
 fnc digest_byte(int fill): Utf8Text {
   let List<int> bytes = new List<int>();
-  for (let i = 0; i < 64; i = i + 1) { bytes.add(fill); }
+  for (let i = 0; i < 64; set i <- i + 1) { bytes.add(fill); }
   return new Utf8Text(bytes);
 }
 
@@ -72,7 +72,7 @@ pub fnc run_contract_ir_tests(): void {
     "schema IDs must not admit a leading slash/path");
 
   let List<int> malformed_digest_bytes = new List<int>();
-  for (let i = 0; i < 64; i = i + 1) { malformed_digest_bytes.add(65); }
+  for (let i = 0; i < 64; set i <- i + 1) { malformed_digest_bytes.add(65); }
   let ContractIRCheck bad_digest = check_static_contract_ir(
     person_contract(1, 1, new Utf8Text(malformed_digest_bytes))
   );
@@ -80,7 +80,7 @@ pub fnc run_contract_ir_tests(): void {
     "uppercase/noncanonical digest bytes must reject");
 
   let List<int> short_digest_bytes = new List<int>();
-  for (let i = 0; i < 63; i = i + 1) { short_digest_bytes.add(97); }
+  for (let i = 0; i < 63; set i <- i + 1) { short_digest_bytes.add(97); }
   let ContractIRCheck short_digest = check_static_contract_ir(
     person_contract(1, 1, new Utf8Text(short_digest_bytes))
   );

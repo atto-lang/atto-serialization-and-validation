@@ -15,7 +15,7 @@ fnc repeated_ascii(int count): Utf8Text {
   loop do
     if index >= count then break; fi
     bytes.add(65);
-    index = index + 1;
+    set index <- index + 1;
   done
   return new Utf8Text(bytes);
 }
@@ -172,7 +172,7 @@ pub fnc run_refined_string_zorde_tests(): void {
   loop do
     if i >= 65536 then break; fi
     large.add(65);
-    i = i + 1;
+    set i <- i + 1;
   done
   require_true(refined_string_bytes_status(rt borrow large, 0,65537,1) == 0, "exact byte cap accepted");
   large.add(65);

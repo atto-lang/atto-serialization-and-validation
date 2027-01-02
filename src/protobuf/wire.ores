@@ -178,15 +178,15 @@ fnc read_varint(ProtoCursor mut cursor): VarintRead {
     let int payload = Integer.rem(byte, 128);
 
     if count < 9 && fits_int then
-      value = value + (payload * multiplier);
+      set value <- value + (payload * multiplier);
       if count < 8 then
-        multiplier = multiplier * 128;
+        set multiplier <- multiplier * 128;
       fi
     else
-      fits_int = false;
+      set fits_int <- false;
     fi
 
-    count = count + 1;
+    set count <- count + 1;
 
     if byte < 128 then
       if count == 10 && byte > 1 then
@@ -240,7 +240,7 @@ fnc raw_varint_is_valid(List<int> bytes): bool {
       fi
     fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return true;
@@ -275,11 +275,11 @@ fnc raw_varint_matches_declared_int(ProtoField field): bool {
   let int index = 0;
   for const byte of field.payload do
     val int part = byte - ((byte / 128) * 128);
-    decoded = decoded + part * multiplier;
+    set decoded <- decoded + part * multiplier;
     if index < 8 then
-      multiplier = multiplier * 128;
+      set multiplier <- multiplier * 128;
     fi
-    index = index + 1;
+    set index <- index + 1;
   done
   return decoded == field.varint_value;
 }
@@ -313,7 +313,7 @@ fnc read_payload(
       break;
     fi
     output.add(cursor.input[cursor.index + i]);
-    i = i + 1;
+    set i <- i + 1;
   done
 
   cursor.index = cursor.index + length;
@@ -402,8 +402,8 @@ fnc decode_message_with_budget(
       if logical_remaining < 128 || work_remaining < 1 then
         return Err(new ProtoError("actor_budget", cursor.index, "cumulative actor field budget exhausted"));
       fi
-      logical_remaining = logical_remaining - 128;
-      work_remaining = work_remaining - 1;
+      set logical_remaining <- logical_remaining - 128;
+      set work_remaining <- work_remaining - 1;
     fi
 
     let VarintRead key = read_varint(cursor);
@@ -524,7 +524,7 @@ fnc append_varint(
     fi
 
     append_byte(writer, Integer.rem(remaining, 128) + 128);
-    remaining = wire_floor_div(remaining, 128);
+    set remaining <- wire_floor_div(remaining, 128);
   done
 
   return;
@@ -690,8 +690,8 @@ pub fnc proto_unsigned_varint_size(int value): int {
     if remaining < 128 then
       break;
     fi
-    remaining = remaining / 128;
-    count = count + 1;
+    set remaining <- remaining / 128;
+    set count <- count + 1;
   done
   return count;
 }
@@ -804,7 +804,7 @@ pub fnc proto_message_copy_bounded(
         "Protobuf field tag or length prefix exceeds copy byte budget"));
     fi
     copy.add(detached);
-    used_bytes = used_bytes + wire_bytes;
+    set used_bytes <- used_bytes + wire_bytes;
   done
   return Ok(new ProtoMessage(copy));
 }

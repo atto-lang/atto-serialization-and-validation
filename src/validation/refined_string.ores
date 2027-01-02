@@ -98,7 +98,7 @@ pub fnc refined_string_bytes_status(
   // Policy 6 uses the legacy pinned Han table, not the ASCII core policy.
   // Only that known policy maps to length-only; reserved/unknown policies deny.
   let int core_policy = policy;
-  if policy == 6 then core_policy = 0; fi
+  if policy == 6 then set core_policy <- 0; fi
   val int admitted = zorde_string_preflight(minimum, maximum, core_policy,
     bytes.length, zorde_core_max_scalar_string_bytes());
   if admitted != 0 then return admitted; fi
@@ -110,13 +110,13 @@ pub fnc refined_string_bytes_status(
   loop do
     if index >= bytes.length then break; fi
     val int octet = bytes[index];
-    state = utf8_step(state, octet);
+    set state <- utf8_step(state, octet);
     if state < 0 then return 4; fi
-    if state == 0 then scalar_count = scalar_count + 1; fi
+    if state == 0 then set scalar_count <- scalar_count + 1; fi
     // Keep scanning after a character violation: malformed text and length
     // must retain diagnostic precedence over ASCII policy refusal.
-    if !zorde_ascii_octet(core_policy, octet) then ascii_ok = false; fi
-    index = index + 1;
+    if !zorde_ascii_octet(core_policy, octet) then set ascii_ok <- false; fi
+    set index <- index + 1;
   done
   val int status = zorde_string_finish(minimum, maximum, scalar_count, state, ascii_ok);
   if status != 0 then return status; fi
@@ -129,7 +129,7 @@ pub fnc refined_string_bytes_status(
       if width < 1 || width > bytes.length - offset then return 4; fi
       let int scalar = utf8_scalar_at(rt borrow bytes, offset, width);
       if !unicode18_is_han(scalar) then return 8; fi
-      offset = offset + width;
+      set offset <- offset + width;
     done
   fi
   return 0;

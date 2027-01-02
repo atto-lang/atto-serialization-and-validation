@@ -54,7 +54,7 @@ pub fnc run_messagepack_tests(): void {
       break;
     fi
     imports::require_int(user_bytes[user_index], user_golden[user_index], "User MessagePack golden byte");
-    user_index = user_index + 1;
+    set user_index <- user_index + 1;
   done
   val Result<DecodedValue, DecodeError> user_decoded = imports::decode(user_bytes, imports::default_decode_options());
   imports::require_true(!user_decoded.is_err(), "User MessagePack golden must decode");
