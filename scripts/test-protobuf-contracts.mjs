@@ -146,10 +146,10 @@ function sourceGuard(w,z) {
   const fieldExit=z.indexOf(cappedExit);
   const requiredExit=z.indexOf(cappedExit,fieldExit+1);
   assert.ok(fieldExit>z.indexOf('val int payload_bytes = proto_field_payload_wire_bytes(field)') &&
-    fieldExit<z.indexOf('field_index = field_index + 1;'),
+    fieldExit<z.indexOf('set field_index <- field_index + 1;'),
     'Zorde continues scanning message.fields after report truncation');
   assert.ok(requiredExit>z.indexOf('if rules[i].required && occurrences[i] == 0 then') &&
-    requiredExit<z.lastIndexOf('i = i + 1;'),
+    requiredExit<z.lastIndexOf('set i <- i + 1;'),
     'Zorde continues scanning required rules after report truncation');
 }
 sourceGuard(wire,zorde);

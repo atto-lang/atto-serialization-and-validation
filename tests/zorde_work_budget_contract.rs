@@ -207,7 +207,7 @@ fn every_byte_and_container_candidate_is_charged() {
     before(
         bh,
         "value_fuel_charge(fuel, 1)",
-        "hash = hash_mix(hash, byte)",
+        "set hash <- hash_mix(hash, byte)",
     );
     before(be, "value_fuel_charge(fuel, 1)", "if left[i] != right[i]");
     assert!(eq.contains("if !used[index] then"));

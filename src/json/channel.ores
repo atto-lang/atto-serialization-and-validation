@@ -82,9 +82,9 @@ pub async fnc decode_one_from_channel(
               "non-whitespace after the completed JSON value"
             ));
           fi
-          i = i + 1;
+          set i <- i + 1;
         done
-        received = received + bytes.size;
+        set received <- received + bytes.size;
       done
     fi
 

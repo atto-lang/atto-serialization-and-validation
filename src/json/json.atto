@@ -225,7 +225,7 @@ pub define class JsonIncrementalDecoder as
           )
         );
       fi
-      chunk_index = chunk_index + 1;
+      set chunk_index <- chunk_index + 1;
     done
   
     for const byte of chunk do
@@ -423,8 +423,8 @@ fnc read_hex4(JsonCursor mut cursor): int {
       return 0;
     fi
 
-    value = (value * 16) + digit;
-    i = i + 1;
+    set value <- (value * 16) + digit;
+    set i <- i + 1;
   done
 
   return value;
@@ -514,7 +514,7 @@ fnc parse_string(JsonCursor mut cursor): Utf8Text {
             return new Utf8Text(output);
           fi
 
-          codepoint = 65536 + ((first - 55296) * 1024) + (second - 56320);
+          set codepoint <- 65536 + ((first - 55296) * 1024) + (second - 56320);
         elseif first >= 56320 && first <= 57343 then
           fail(cursor, "invalid_surrogate_pair", "unexpected low surrogate");
           return new Utf8Text(output);
@@ -579,7 +579,7 @@ fnc parse_string(JsonCursor mut cursor): Utf8Text {
           break;
         fi
         output.add(cursor.input[start + j]);
-        j = j + 1;
+        set j <- j + 1;
       done
       cursor.index = start + width;
     fi
@@ -615,7 +615,7 @@ fnc parse_literal(
     fi
 
     cursor.index = cursor.index + 1;
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return value;
@@ -770,8 +770,8 @@ fnc json_key_hash(borrow Utf8Text key): int {
   let int i = 0;
   loop do
     if i >= key.bytes.size then break; fi
-    hash = Integer.mod(hash * 257 + key.bytes[i], 2147483647);
-    i = i + 1;
+    set hash <- Integer.mod(hash * 257 + key.bytes[i], 2147483647);
+    set i <- i + 1;
   done
   return hash;
 }
@@ -796,14 +796,14 @@ fnc member_index(
       loop do
         if n >= key.bytes.size then break; fi
         if members[index].key.bytes[n] != key.bytes[n] then
-          equal = false;
+          set equal <- false;
           break;
         fi
-        n = n + 1;
+        set n <- n + 1;
       done
       if equal then return index; fi
     fi
-    after = index;
+    set after <- index;
   done
   return -2;
 }
@@ -828,7 +828,7 @@ fnc object_keys_unique(JsonWriter mut writer, borrow List<WireMember> members): 
     if writer.key_storage_remaining < 2 then return -1; fi
     writer.key_storage_remaining = writer.key_storage_remaining - 2;
     if buckets.insert(hash) != i then return -1; fi
-    i = i + 1;
+    set i <- i + 1;
   done
   writer.key_work_remaining = buckets.work_left();
   return 1;
@@ -935,7 +935,7 @@ fnc parse_object(JsonCursor mut cursor, int depth): Value {
     fi
 
     // Count wire occurrences even if a permissive policy discards the value.
-    parsed_members = parsed_members + 1;
+    set parsed_members <- parsed_members + 1;
     let Utf8Text key = parse_string(cursor);
     if cursor.failed || cursor.incomplete then
       return value_object(members);
@@ -1096,7 +1096,7 @@ pub fnc decode_attempt(
         decode_error("invalid_byte", byte_index, "JSON input bytes must be 0..255")
       );
     fi
-    byte_index = byte_index + 1;
+    set byte_index <- byte_index + 1;
   done
 
   // The cursor owns the input and options after construction. Preserve only
@@ -1207,49 +1207,49 @@ fnc write_json_string(JsonWriter mut writer, Utf8Text text): void {
     if byte == 34 then
       append_output(writer, 92);
       append_output(writer, 34);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 92 then
       append_output(writer, 92);
       append_output(writer, 92);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 8 then
       append_output(writer, 92);
       append_output(writer, 98);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 12 then
       append_output(writer, 92);
       append_output(writer, 102);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 10 then
       append_output(writer, 92);
       append_output(writer, 110);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 13 then
       append_output(writer, 92);
       append_output(writer, 114);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte == 9 then
       append_output(writer, 92);
       append_output(writer, 116);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
@@ -1264,13 +1264,13 @@ fnc write_json_string(JsonWriter mut writer, Utf8Text text): void {
       let int low = byte - high * 16;
       append_output(writer, high < 10 ? 48 + high : 87 + high);
       append_output(writer, low < 10 ? 48 + low : 87 + low);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
     if byte < 128 then
       append_output(writer, byte);
-      i = i + 1;
+      set i <- i + 1;
       continue;
     fi
 
@@ -1286,9 +1286,9 @@ fnc write_json_string(JsonWriter mut writer, Utf8Text text): void {
         break;
       fi
       append_output(writer, text.bytes[i + j]);
-      j = j + 1;
+      set j <- j + 1;
     done
-    i = i + width;
+    set i <- i + width;
   done
 
   append_output(writer, 34);
@@ -1360,7 +1360,7 @@ fnc encode_value(JsonWriter mut writer, Value value, int depth): void {
       if writer.failed then
         return;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
 
     append_output(writer, 93);
@@ -1397,7 +1397,7 @@ fnc encode_value(JsonWriter mut writer, Value value, int depth): void {
       if writer.failed then
         return;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
 
     append_output(writer, 125);

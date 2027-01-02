@@ -52,7 +52,7 @@ fnc valid_qualified_type(Utf8Text name): bool {
   for const byte of name.bytes do
     if byte == 46 then
       if first_in_segment then return false; fi
-      first_in_segment = true;
+      set first_in_segment <- true;
       continue;
     fi
     let bool letter = (byte >= 65 && byte <= 90) ||
@@ -61,7 +61,7 @@ fnc valid_qualified_type(Utf8Text name): bool {
     let bool digit = byte >= 48 && byte <= 57;
     if !letter && !underscore && !digit then return false; fi
     if first_in_segment && digit then return false; fi
-    first_in_segment = false;
+    set first_in_segment <- false;
   done
   return !first_in_segment;
 }

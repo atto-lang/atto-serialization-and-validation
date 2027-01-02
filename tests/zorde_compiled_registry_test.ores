@@ -100,18 +100,18 @@ pub fnc run_zorde_compiled_registry_tests(): void {
   loop do
     if unknown_i >= 256 then break; fi
     oversized_unknown_integer.add(57);
-    unknown_i = unknown_i + 1;
+    set unknown_i <- unknown_i + 1;
   done
   require_true(zorde_registry_parse_scalar(
     rt borrow registry, missing_selector,
     value_number_lexeme(oversized_unknown_integer)
   ).is_err(), "unknown ID cannot select scalar parsing even with oversized numeric bytes");
   val List<int> oversized_unknown_text = new List<int>();
-  unknown_i = 0;
+  set unknown_i <- 0;
   loop do
     if unknown_i >= 65537 then break; fi
     oversized_unknown_text.add(97);
-    unknown_i = unknown_i + 1;
+    set unknown_i <- unknown_i + 1;
   done
   require_true(zorde_registry_parse_scalar(
     rt borrow registry, missing_selector,
@@ -159,7 +159,7 @@ pub fnc run_zorde_compiled_registry_tests(): void {
   loop do
     if c >= 129 then break; fi
     too_long_id.add(120);
-    c = c + 1;
+    set c <- c + 1;
   done
   val List<ZordeScalarRegistrySpec> long_ids = new List<ZordeScalarRegistrySpec>();
   long_ids.add(new ZordeScalarRegistrySpec(
@@ -182,11 +182,11 @@ pub fnc run_zorde_compiled_registry_tests(): void {
     "unsorted exclusions must fail closed");
 
   val List<int> many_holes = new List<int>();
-  c = 1;
+  set c <- 1;
   loop do
     if c > 257 then break; fi
     many_holes.add(c);
-    c = c + 1;
+    set c <- c + 1;
   done
   val List<ZordeScalarRegistrySpec> oversized_holes = new List<ZordeScalarRegistrySpec>();
   oversized_holes.add(new ZordeScalarRegistrySpec(
@@ -196,13 +196,13 @@ pub fnc run_zorde_compiled_registry_tests(): void {
     "excluded list greater than 256 must fail before accepting metadata");
 
   val List<ZordeScalarRegistrySpec> too_many = new List<ZordeScalarRegistrySpec>();
-  c = 0;
+  set c <- 0;
   loop do
     if c > zorde_registry_max_entries() then break; fi
     too_many.add(new ZordeScalarRegistrySpec(
       port_id(),port_descriptor(new List<int>())
     ));
-    c = c + 1;
+    set c <- c + 1;
   done
   require_true(zorde_compile_scalar_registry(too_many).is_err(),
     "bounded registry must reject over-capacity list before compilation");
@@ -247,22 +247,22 @@ pub fnc run_zorde_compiled_registry_tests(): void {
       45,57,50,50,51,51,55,50,48,51,54,56,53,52,55,55,53,56,48,56))
   ).is_err(), "valid 20-byte signed int64 minimum must be accepted");
   val List<int> long_lexeme = new List<int>();
-  c = 0;
+  set c <- 0;
   loop do
     if c >= 21 then break; fi
     long_lexeme.add(49);
-    c = c + 1;
+    set c <- c + 1;
   done
   require_true(zorde_registry_parse_scalar(
     rt borrow range_registry,port_id(),value_number_lexeme(long_lexeme)
   ).is_err(), "21-byte numeric lexeme exceeds bounded int64 scan budget");
 
   val List<int> max_string = new List<int>();
-  c = 0;
+  set c <- 0;
   loop do
     if c >= 65536 then break; fi
     max_string.add(97);
-    c = c + 1;
+    set c <- c + 1;
   done
   // The one-scalar rule rejects large *valid* strings by its length. A
   // 65537-byte payload must be rejected before Unicode scalar scanning.
@@ -274,11 +274,11 @@ pub fnc run_zorde_compiled_registry_tests(): void {
 
   // Accepted key length is inclusive: 128 ASCII bytes is valid, 129 fails.
   val List<int> exact_id_bytes = new List<int>();
-  c = 0;
+  set c <- 0;
   loop do
     if c >= 128 then break; fi
     exact_id_bytes.add(120);
-    c = c + 1;
+    set c <- c + 1;
   done
   val Utf8Text exact_id = new Utf8Text(exact_id_bytes);
   val List<ZordeScalarRegistrySpec> exact_ids = new List<ZordeScalarRegistrySpec>();
@@ -302,14 +302,14 @@ pub fnc run_zorde_compiled_registry_tests(): void {
   // Positive boundary cases prevent off-by-one limits from being used as
   // silently restrictive policies. The 65th entry is already tested above.
   val List<ZordeScalarRegistrySpec> max_entries = new List<ZordeScalarRegistrySpec>();
-  c = 0;
+  set c <- 0;
   loop do
     if c >= 64 then break; fi
     max_entries.add(new ZordeScalarRegistrySpec(
       new Utf8Text(new List<int>(33 + c)),
       port_descriptor(new List<int>())
     ));
-    c = c + 1;
+    set c <- c + 1;
   done
   val Result<ZordeScalarRegistry,ValidationReport> full_compiled =
     zorde_compile_scalar_registry(max_entries);
@@ -321,11 +321,11 @@ pub fnc run_zorde_compiled_registry_tests(): void {
   ).is_err(), "the 64th registered selector remains accessible");
 
   val List<int> permitted_holes = new List<int>();
-  c = 1;
+  set c <- 1;
   loop do
     if c > 256 then break; fi
     permitted_holes.add(c);
-    c = c + 1;
+    set c <- c + 1;
   done
   val List<ZordeScalarRegistrySpec> edge_holes = new List<ZordeScalarRegistrySpec>();
   edge_holes.add(new ZordeScalarRegistrySpec(

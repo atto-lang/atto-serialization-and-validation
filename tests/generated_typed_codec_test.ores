@@ -125,7 +125,7 @@ fnc require_user_codec_bytes(List<int> actual, List<int> expected): void {
       break;
     fi
     imports::require_int(actual[i], expected[i], "generated typed JSON byte mismatch");
-    i = i + 1;
+    set i <- i + 1;
   done
   return;
 }

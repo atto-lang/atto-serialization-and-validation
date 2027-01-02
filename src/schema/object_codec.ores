@@ -408,14 +408,14 @@ pub fnc decode_ai_scalar_record_attempt(
         "AI schema field name exceeds 256 bytes"
       );
     fi
-    total_name_bytes = total_name_bytes + source_bytes + wire_bytes;
+    set total_name_bytes <- total_name_bytes + source_bytes + wire_bytes;
     if total_name_bytes > 65536 then
       return ai_schema_failure(
         "ai_schema_total_name_limit", name_index,
         "AI schema names exceed 65536 aggregate bytes"
       );
     fi
-    name_index = name_index + 1;
+    set name_index <- name_index + 1;
   done
 
   // Reuse the bounded, duplicate-aware metadata validation. Do not iterate
@@ -459,7 +459,7 @@ pub fnc decode_ai_scalar_record_attempt(
         "AI numeric ranges require exact typed numeric validation"
       );
     fi
-    index = index + 1;
+    set index <- index + 1;
   done
 
   // The shared schema-bound decoder already rejects duplicate-key

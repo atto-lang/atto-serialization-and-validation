@@ -55,14 +55,14 @@ pub fnc zorde_core_interval_valid(
   for const hole of interval.excluded do
     if hole < interval.minimum || hole > interval.maximum then return false; fi
     if has_previous && hole <= previous then return false; fi
-    has_previous = true;
-    previous = hole;
-    if hole > first_available then has_allowed = true; fi
+    set has_previous <- true;
+    set previous <- hole;
+    if hole > first_available then set has_allowed <- true; fi
     if hole == first_available then
       if first_available == interval.maximum then
         if !has_allowed then return false; fi
       else
-        first_available = first_available + 1;
+        set first_available <- first_available + 1;
       fi
     fi
   done

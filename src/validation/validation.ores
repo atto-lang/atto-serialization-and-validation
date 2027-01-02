@@ -353,7 +353,7 @@ fnc object_schema_valid(ObjectSchema schema): bool {
        field.key.bytes.size > max_checked_value_bytes() - schema_bytes then
       return false;
     fi
-    schema_bytes = schema_bytes + field.key.bytes.size;
+    set schema_bytes <- schema_bytes + field.key.bytes.size;
     if !utf8_is_valid(field.key.bytes) then return false; fi
 
     if field.required && field.forbidden then
@@ -382,7 +382,7 @@ fnc object_schema_valid(ObjectSchema schema): bool {
       buckets.set(hash, candidates);
     fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return true;
@@ -482,7 +482,7 @@ pub fnc is_uuid(Utf8Text text): bool {
       } fi
     } fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return true;
@@ -511,12 +511,12 @@ pub fnc is_email(Utf8Text text): bool {
       if at >= 0 then
         return false;
       fi
-      at = i;
+      set at <- i;
     elseif byte <= 32 || byte == 127 then
       return false;
     fi
 
-    i = i + 1;
+    set i <- i + 1;
   done
 
   if at <= 0 || at >= text.bytes.size - 1 then
@@ -532,7 +532,7 @@ pub fnc is_email(Utf8Text text): bool {
   fi
 
   // Basic local-part shape: no consecutive dots.
-  i = 1;
+  set i <- 1;
   loop do
     if i >= at then
       break;
@@ -540,14 +540,14 @@ pub fnc is_email(Utf8Text text): bool {
     if text.bytes[i] == 46 && text.bytes[i - 1] == 46 then
       return false;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   // Basic domain-name shape: at least two non-empty labels; labels use
   // letters/digits/hyphens and cannot begin/end with a hyphen.
   let bool saw_dot = false;
   let int label_start = at + 1;
-  i = label_start;
+  set i <- label_start;
 
   loop do
     if i > text.bytes.size then
@@ -565,9 +565,9 @@ pub fnc is_email(Utf8Text text): bool {
         return false;
       } fi
       if !at_end {
-        saw_dot = true;
+        set saw_dot <- true;
       } fi
-      label_start = i + 1;
+      set label_start <- i + 1;
     } else {
       if !is_ascii_letter_or_digit(byte) && byte != 45 {
         return false;
@@ -577,7 +577,7 @@ pub fnc is_email(Utf8Text text): bool {
     if at_end then
       break;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
 
   return saw_dot;
@@ -596,7 +596,7 @@ fnc starts_with_ascii(Utf8Text text, List<int> prefix): bool {
     if text.bytes[i] != prefix[i] then
       return false;
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return true;
 }
@@ -612,12 +612,12 @@ pub fnc is_url(Utf8Text text): bool {
     text,
     new List<int>(104, 116, 116, 112, 58, 47, 47)
   ) then
-    host_start = 7;
+    set host_start <- 7;
   elseif starts_with_ascii(
     text,
     new List<int>(104, 116, 116, 112, 115, 58, 47, 47)
   ) then
-    host_start = 8;
+    set host_start <- 8;
   else
     return false;
   fi
@@ -646,8 +646,8 @@ pub fnc is_url(Utf8Text text): bool {
       break;
     fi
 
-    saw_authority = true;
-    i = i + 1;
+    set saw_authority <- true;
+    set i <- i + 1;
   done
 
   return saw_authority;
@@ -669,29 +669,29 @@ pub fnc number_lexeme_valid(Value value): bool {
 
   let int i = 0;
   if bytes[i] == 45 then
-    i = i + 1;
+    set i <- i + 1;
     if i >= bytes.size then return false; fi
   fi
 
   // Canonical integer: one zero, or a nonzero digit followed by digits.
   if bytes[i] == 48 then
-    i = i + 1;
+    set i <- i + 1;
     if i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57 then
       return false;
     fi
   else
     if bytes[i] < 49 || bytes[i] > 57 then return false; fi
-    i = i + 1;
+    set i <- i + 1;
     loop do
       if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
   fi
 
   if i < bytes.size && bytes[i] == 46 then
-    i = i + 1;
+    set i <- i + 1;
     if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
       return false;
     fi
@@ -699,14 +699,14 @@ pub fnc number_lexeme_valid(Value value): bool {
       if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
   fi
 
   if i < bytes.size && (bytes[i] == 101 || bytes[i] == 69) then
-    i = i + 1;
+    set i <- i + 1;
     if i < bytes.size && (bytes[i] == 43 || bytes[i] == 45) then
-      i = i + 1;
+      set i <- i + 1;
     fi
     if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
       return false;
@@ -715,7 +715,7 @@ pub fnc number_lexeme_valid(Value value): bool {
       if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
-      i = i + 1;
+      set i <- i + 1;
     done
   fi
 
@@ -736,8 +736,8 @@ pub fnc parse_number(Value value): ParsedNumber {
   let float sign = 1.0;
 
   if bytes[i] == 45 then
-    sign = 0.0 - 1.0;
-    i = i + 1;
+    set sign <- 0.0 - 1.0;
+    set i <- i + 1;
   fi
 
   let float whole = 0.0;
@@ -759,11 +759,11 @@ pub fnc parse_number(Value value): ParsedNumber {
       fi
     fi
     if byte != 48 then
-      saw_nonzero_digit = true;
+      set saw_nonzero_digit <- true;
     fi
-    whole = (whole * 10.0) + (byte - 48);
-    saw_digit = true;
-    i = i + 1;
+    set whole <- (whole * 10.0) + (byte - 48);
+    set saw_digit <- true;
+    set i <- i + 1;
   done
 
   if !saw_digit then
@@ -774,7 +774,7 @@ pub fnc parse_number(Value value): ParsedNumber {
   let float divisor = 1.0;
 
   if i < bytes.size && bytes[i] == 46 then
-    i = i + 1;
+    set i <- i + 1;
     let bool saw_fraction = false;
 
     loop do
@@ -786,12 +786,12 @@ pub fnc parse_number(Value value): ParsedNumber {
         break;
       fi
       if byte != 48 then
-        saw_nonzero_digit = true;
+        set saw_nonzero_digit <- true;
       fi
-      fraction = (fraction * 10.0) + (byte - 48);
-      divisor = divisor * 10.0;
-      saw_fraction = true;
-      i = i + 1;
+      set fraction <- (fraction * 10.0) + (byte - 48);
+      set divisor <- divisor * 10.0;
+      set saw_fraction <- true;
+      set i <- i + 1;
     done
 
     if !saw_fraction then
@@ -803,13 +803,13 @@ pub fnc parse_number(Value value): ParsedNumber {
   let int exponent_sign = 1;
 
   if i < bytes.size && (bytes[i] == 101 || bytes[i] == 69) then
-    i = i + 1;
+    set i <- i + 1;
 
     if i < bytes.size && bytes[i] == 43 then
-      i = i + 1;
+      set i <- i + 1;
     elseif i < bytes.size && bytes[i] == 45 then
-      exponent_sign = -1;
-      i = i + 1;
+      set exponent_sign <- -1;
+      set i <- i + 1;
     fi
 
     let bool saw_exponent = false;
@@ -821,12 +821,12 @@ pub fnc parse_number(Value value): ParsedNumber {
       if byte < 48 || byte > 57 then
         return new ParsedNumber(false, 0.0);
       fi
-      exponent = (exponent * 10) + (byte - 48);
+      set exponent <- (exponent * 10) + (byte - 48);
       if exponent > 308 then
         return new ParsedNumber(false, 0.0);
       fi
-      saw_exponent = true;
-      i = i + 1;
+      set saw_exponent <- true;
+      set i <- i + 1;
     done
 
     if !saw_exponent then
@@ -847,11 +847,11 @@ pub fnc parse_number(Value value): ParsedNumber {
       break;
     fi
     if exponent_sign > 0 then
-      result = result * 10.0;
+      set result <- result * 10.0;
     else
-      result = result / 10.0;
+      set result <- result / 10.0;
     fi
-    j = j + 1;
+    set j <- j + 1;
   done
 
   // NaN, +Infinity and -Infinity are never valid range-comparison inputs.
@@ -910,20 +910,20 @@ fnc unique_value_work_cost(Value root): int {
     if cursor >= pending.size then break; fi
     val Value value = pending[cursor];
     val int weight = weights[cursor];
-    cursor = cursor + 1;
+    set cursor <- cursor + 1;
 
     if value.kind < 0 || value.kind > 8 then return -1; fi
-    work = unique_work_add(work, weight);
+    set work <- unique_work_add(work, weight);
     if work < 0 then return -1; fi
 
     if value.kind == 2 then
-      work = unique_work_add(work,
+      set work <- unique_work_add(work,
         unique_work_product(weight, value.number_lexeme.size));
     elseif value.kind == 3 then
-      work = unique_work_add(work,
+      set work <- unique_work_add(work,
         unique_work_product(weight, value.string_value.bytes.size));
     elseif value.kind == 4 || value.kind == 7 then
-      work = unique_work_add(work,
+      set work <- unique_work_add(work,
         unique_work_product(weight, value.bytes_value.size));
     fi
     if work < 0 then return -1; fi
@@ -945,7 +945,7 @@ fnc unique_value_work_cost(Value root): int {
       val int child_weight = unique_work_product(weight, factor);
       if child_weight < 0 then return -1; fi
       for const member of value.object_value do
-        work = unique_work_add(work,
+        set work <- unique_work_add(work,
           unique_work_product(child_weight, member.key.bytes.size));
         if work < 0 then return -1; fi
         pending.add(member.value);
@@ -997,7 +997,7 @@ fnc validate_unique(
   for const item of value.array_value do
     // Charge the entire expanded item BEFORE hashing it.
     val int item_cost = unique_value_work_cost(rt borrow item);
-    spent_work = unique_work_add(spent_work, item_cost);
+    set spent_work <- unique_work_add(spent_work, item_cost);
     if spent_work < 0 then
       add_error(report, options, "unique_items_work_limit", path,
         "nested uniqueness hash/equality work exceeds the bounded budget");
@@ -1022,12 +1022,12 @@ fnc validate_unique(
             "unique-items collision comparisons exceed the bounded budget");
           return;
         fi
-        candidate_checks = candidate_checks + 1;
+        set candidate_checks <- candidate_checks + 1;
 
         // Conservatively account for both graphs before native deep equality.
-        spent_work = unique_work_add(spent_work, item_cost);
+        set spent_work <- unique_work_add(spent_work, item_cost);
         if spent_work >= 0 then
-          spent_work = unique_work_add(spent_work, candidate_costs[i]);
+          set spent_work <- unique_work_add(spent_work, candidate_costs[i]);
         fi
         if spent_work < 0 then
           add_error(report, options, "unique_items_work_limit", path,
@@ -1047,7 +1047,7 @@ fnc validate_unique(
             "array contains duplicate values");
           return;
         fi
-        i = i + 1;
+        set i <- i + 1;
       done
       candidates.add(item);
       candidate_costs.add(item_cost);
@@ -1356,7 +1356,7 @@ fnc object_keys_unique_bounded(
       candidates.add(i);
       buckets.set(hash, candidates);
     fi
-    i = i + 1;
+    set i <- i + 1;
   done
   return true;
 }
@@ -1443,14 +1443,14 @@ pub fnc validate_object(
   let int schema_index = 0;
   for const field of schema.fields do
     remember_text_index(schema_buckets, field.key, schema_index);
-    schema_index = schema_index + 1;
+    set schema_index <- schema_index + 1;
   done
 
   let Map<int, List<int>> object_buckets = new Map<int, List<int>>();
   let int object_index = 0;
   for const member of value.object_value do
     remember_text_index(object_buckets, member.key, object_index);
-    object_index = object_index + 1;
+    set object_index <- object_index + 1;
   done
 
   // One lookup budget covers all schema->object and object->schema probes.
@@ -1566,7 +1566,7 @@ fnc checked_value_tree_valid(Value root): bool {
     if cursor >= pending.size then break; fi
     val Value value = pending[cursor];
     val int depth = depths[cursor];
-    cursor = cursor + 1;
+    set cursor <- cursor + 1;
 
     if value.kind < 0 || value.kind > 8 then return false; fi
 
@@ -1574,7 +1574,7 @@ fnc checked_value_tree_valid(Value root): bool {
       if value.number_lexeme.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.number_lexeme.size;
+      set inspected_bytes <- inspected_bytes + value.number_lexeme.size;
       if !number_lexeme_valid(rt borrow value) then return false; fi
     fi
 
@@ -1582,7 +1582,7 @@ fnc checked_value_tree_valid(Value root): bool {
       if value.string_value.bytes.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.string_value.bytes.size;
+      set inspected_bytes <- inspected_bytes + value.string_value.bytes.size;
       if !utf8_is_valid(value.string_value.bytes) then return false; fi
     fi
 
@@ -1590,7 +1590,7 @@ fnc checked_value_tree_valid(Value root): bool {
       if value.bytes_value.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.bytes_value.size;
+      set inspected_bytes <- inspected_bytes + value.bytes_value.size;
       // The public Value constructor accepts List<int>, not a byte-specific
       // type. Never allow out-of-octet numbers in raw bytes/extensions.
       for const byte of value.bytes_value do
@@ -1624,7 +1624,7 @@ fnc checked_value_tree_valid(Value root): bool {
            member.key.bytes.size > max_checked_value_bytes() - inspected_bytes then
           return false;
         fi
-        inspected_bytes = inspected_bytes + member.key.bytes.size;
+        set inspected_bytes <- inspected_bytes + member.key.bytes.size;
         if !utf8_is_valid(member.key.bytes) then return false; fi
         pending.add(member.value);
         depths.add(depth + 1);

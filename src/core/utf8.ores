@@ -40,9 +40,9 @@ pub fnc utf8_prefix_status(
   let int i = 0;
   loop do
     if i >= check_width then break; fi
-    state = utf8_step(state, bytes[index + i]);
+    set state <- utf8_step(state, bytes[index + i]);
     if state < 0 then return 0; fi
-    i = i + 1;
+    set i <- i + 1;
   done
   if available < expected_width then
     if state == 0 then return 0; fi

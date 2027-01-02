@@ -106,7 +106,7 @@ pub fnc run_protobuf_tests(): void {
       break;
     fi
     require_int(actual[i], expected[i], "Protobuf encoded byte mismatch");
-    i = i + 1;
+    set i <- i + 1;
   done
 
   val Result<ProtoMessage, ProtoError> decoded = decode_message(
@@ -260,7 +260,7 @@ pub fnc run_protobuf_tests(): void {
       break;
     fi
     require_int(raw_bytes[j], uint64_max[j], "preserved uint64 max byte mismatch");
-    j = j + 1;
+    set j <- j + 1;
   done
 
   // Only type-0 signed varints may carry integer metadata.
@@ -436,7 +436,7 @@ pub fnc run_protobuf_tests(): void {
     fi
     require_int(multi_key_wire[key_index], multi_key_expected[key_index],
       "exact multi-byte tag/value wire bytes");
-    key_index = key_index + 1;
+    set key_index <- key_index + 1;
   done
   val Result<ProtoMessage, ProtoError> multi_key_decoded = decode_message(
     multi_key_wire, default_proto_decode_options()
@@ -595,7 +595,7 @@ pub fnc run_protobuf_tests(): void {
       break;
     fi
     long_payload.add(7);
-    k = k + 1;
+    set k <- k + 1;
   done
   val ProtoField long_field = proto_bytes(1, long_payload);
   require_int(proto_field_reencoded_wire_bytes(long_field), 131,

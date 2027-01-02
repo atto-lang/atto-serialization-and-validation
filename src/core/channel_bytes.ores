@@ -78,7 +78,7 @@ pub async fnc collect_bytes_from_channel(
             "channel payload values must be bytes 0..255"
           );
         fi
-        i = i + 1;
+        set i <- i + 1;
       done
       return stream_error("invalid_byte", output.size, "invalid byte chunk");
     fi

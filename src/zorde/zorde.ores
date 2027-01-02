@@ -300,8 +300,8 @@ pub fnc zorde_parse_int(
 ): Result<int, ValidationReport> {
   let int minimum = -9223372036854775807 - 1;
   let int maximum = 9223372036854775807;
-  if schema.has_min then minimum = schema.min_value; fi
-  if schema.has_max then maximum = schema.max_value; fi
+  if schema.has_min then set minimum <- schema.min_value; fi
+  if schema.has_max then set maximum <- schema.max_value; fi
   val ZordeScalarRule rule = zorde_scalar_int(minimum, maximum, new List<int>());
   // No duplicated min/max predicate: the canonical scalar kernel is the
   // authority. Preserve dedicated min/max error codes only as diagnostics.

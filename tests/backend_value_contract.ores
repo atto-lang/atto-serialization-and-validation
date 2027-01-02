@@ -55,7 +55,7 @@ pub fnc main(): void {
   loop do
     if path_length == 129 then break; fi
     long_path.add(value_int(0));
-    path_length = path_length + 1;
+    set path_length <- path_length + 1;
   done
   val too_long = value_lookup_path(value_int(42), long_path);
   require_true(too_long.is_err(), "overlong path rejected before traversal");

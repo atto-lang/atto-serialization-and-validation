@@ -183,7 +183,7 @@ pub fnc run_zorde_compiler_constraint_v1_tests(): void {
   loop do
     if idx >= 21 then break; fi
     overbudget.add(49);
-    idx = idx + 1;
+    set idx <- idx + 1;
   done
   require_true(denied_with_code(
     value_number_lexeme(overbudget), rt borrow code,

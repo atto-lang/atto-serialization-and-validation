@@ -62,7 +62,7 @@ pub fnc run_metadata_tests(): void {
   loop do
     if field_index > max_codec_fields() then break; fi
     too_many_fields.push(rt borrow fields[0]);
-    field_index = field_index + 1;
+    set field_index <- field_index + 1;
   done
 
   val Result<CodecTypeMeta, MetadataError> field_limited = validate_metadata(
@@ -76,7 +76,7 @@ pub fnc run_metadata_tests(): void {
   loop do
     if at_index >= max_codec_name_bytes() then break; fi
     at_name_limit.push(65);
-    at_index = at_index + 1;
+    set at_index <- at_index + 1;
   done
   val Result<CodecTypeMeta, MetadataError> bounded_type = validate_metadata(
     codec_type(new Utf8Text(at_name_limit), new List<CodecFieldMeta>(), 0)
@@ -90,7 +90,7 @@ pub fnc run_metadata_tests(): void {
   loop do
     if byte_index > max_codec_name_bytes() then break; fi
     oversized_name.push(65);
-    byte_index = byte_index + 1;
+    set byte_index <- byte_index + 1;
   done
   val Result<CodecTypeMeta, MetadataError> oversized_type = validate_metadata(
     codec_type(new Utf8Text(oversized_name), new List<CodecFieldMeta>(), 0)
