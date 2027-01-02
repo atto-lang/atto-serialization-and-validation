@@ -5,14 +5,14 @@
 // Float32/float64 remain explicit errors until exact portable float-bit
 // primitives are available.
 
-import class Value, Utf8Text, WireMember, MapEntry, IntParse from '../core/value';
-import fnc value_null, value_bool, value_int, value_string, value_bytes, value_array, value_object, value_map, value_extension, value_index_hash, map_index_lookup_checked, map_keys_checked, object_keys_checked, parse_int from '../core/value';
-import fnc bytes_equal from '../core/value';
-import class WireHashIndex, WireWorkBudget from '../core/wire_hash_index';
+import class Value, Utf8Text, WireMember, MapEntry, IntParse from '../core/value.ores';
+import fnc value_null, value_bool, value_int, value_string, value_bytes, value_array, value_object, value_map, value_extension, value_index_hash, map_index_lookup_checked, map_keys_checked, object_keys_checked, parse_int from '../core/value.ores';
+import fnc bytes_equal from '../core/value.ores';
+import class WireHashIndex, WireWorkBudget from '../core/wire_hash_index.ores';
 import class DecodeOptions, EncodeOptions, DecodeError, EncodeError, DecodedValue, DecodeAttempt from '../core/options';
 import fnc empty_decode_error, decode_error, encode_error, decode_options_valid, encode_options_valid from '../core/options';
-import fnc utf8_is_valid from '../core/utf8';
-import fnc byte_list_valid, byte_range_fits, wire_floor_div from '../core/bytes';
+import fnc utf8_is_valid from '../core/utf8.ores';
+import fnc byte_list_valid, byte_range_fits, wire_floor_div from '../core/bytes.ores';
 
 define class MsgpackCursor as
   pub val List<int> input;

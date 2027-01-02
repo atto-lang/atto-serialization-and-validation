@@ -153,9 +153,12 @@ mod strict_json_grammar_reference {
     const CORPUS: &[u8] = include_bytes!("../fixtures/serde/strict-json-grammar-v1.json");
 
     fn unhex(hex: &str) -> Vec<u8> {
-        assert!(!hex.is_empty() && hex.len() % 2 == 0);
-        assert!(hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
-        (0..hex.len()).step_by(2)
+        assert!(!hex.is_empty() && hex.len().is_multiple_of(2));
+        assert!(hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        (0..hex.len())
+            .step_by(2)
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect()
     }
@@ -184,8 +187,11 @@ mod strict_json_grammar_reference {
             match row["expected"].as_str().unwrap() {
                 "accept" => {
                     let value = actual.unwrap_or_else(|err| panic!("{id}: {err}"));
-                    assert_eq!(serde_json::to_vec(&value).unwrap(),
-                        unhex(row["canonical_hex"].as_str().unwrap()), "{id}");
+                    assert_eq!(
+                        serde_json::to_vec(&value).unwrap(),
+                        unhex(row["canonical_hex"].as_str().unwrap()),
+                        "{id}"
+                    );
                     accepted += 1;
                 }
                 "reject" => {
@@ -194,7 +200,10 @@ mod strict_json_grammar_reference {
                     if id == "escaped_duplicate" {
                         // Ordinary JSON materialization would silently overwrite.
                         assert!(serde_json::from_slice::<Value>(&raw).is_ok());
-                        assert!(error.to_string().contains("duplicate property"), "{id}: {error}");
+                        assert!(
+                            error.to_string().contains("duplicate property"),
+                            "{id}: {error}"
+                        );
                     } else {
                         // Prove lexical failure independently of Unique's policy
                         // against contract-specific floating-point values.
@@ -206,10 +215,22 @@ mod strict_json_grammar_reference {
             }
         }
         assert_eq!((accepted, rejected), (5, 7));
-        assert_eq!(ids, BTreeSet::from([
-            "arabic_digit", "fraction_digit", "exponent_digit", "fullwidth_digit",
-            "arabic_hex", "fullwidth_hex", "escaped_duplicate", "number",
-            "arabic_string", "ascii_escape", "lower_hex", "upper_hex",
-        ]));
+        assert_eq!(
+            ids,
+            BTreeSet::from([
+                "arabic_digit",
+                "fraction_digit",
+                "exponent_digit",
+                "fullwidth_digit",
+                "arabic_hex",
+                "fullwidth_hex",
+                "escaped_duplicate",
+                "number",
+                "arabic_string",
+                "ascii_escape",
+                "lower_hex",
+                "upper_hex",
+            ])
+        );
     }
 }

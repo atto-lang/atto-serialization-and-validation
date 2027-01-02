@@ -51,8 +51,7 @@ jobs:
         run: cargo test --locked --test serde_receipts --test serde_admission --test serde_worktree
       - name: Build and test Rust audit
         run: cargo test --all-targets
-      - name: Audit Oreslang source invariants
-        run: cargo run --quiet --bin audit
+      - name: Audit AttoLang source invariants
+        run: cargo run --locked --quiet --bin audit
       - name: Protobuf peer-contract drift preflight (static only)
         run: node scripts/test-protobuf-contracts.mjs
-        run: cargo run --locked --quiet --bin audit

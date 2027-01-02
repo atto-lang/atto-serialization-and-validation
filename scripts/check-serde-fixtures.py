@@ -189,7 +189,7 @@ def check() -> None:
         "messagepack.array16_exact": {
             "value": {"kind": "array", "integer_elements": [1, 2]},
             "assertions": [
-                ("array16_decoded.value.array_value.length", 2),
+                ("array16_decoded.value.array_value.size", 2),
                 ("array16_decoded.value.array_value[0].kind", 2),
                 ("array16_decoded.value.array_value[0].number_lexeme[0]", 49),
                 ("array16_decoded.value.array_value[1].kind", 2),
@@ -200,7 +200,7 @@ def check() -> None:
             "value": {"kind": "map", "integer_pairs": [[1, 2]]},
             "assertions": [
                 ("map16_decoded.value.kind", 8),
-                ("map16_decoded.value.map_value.length", 1),
+                ("map16_decoded.value.map_value.size", 1),
                 ("map16_decoded.value.map_value[0].key.kind", 2),
                 ("map16_decoded.value.map_value[0].key.number_lexeme[0]", 49),
                 ("map16_decoded.value.map_value[0].value.kind", 2),

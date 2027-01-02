@@ -1,12 +1,12 @@
-import fnc require_true, require_int from './assert';
+import fnc require_true, require_int from './assert.ores';
 
-import class Value, Utf8Text, WireMember from '../src/core/value';
-import fnc bytes_equal, value_deep_equal, value_lookup_path, value_string, value_int, int_to_decimal_bytes from '../src/core/value';
+import class Value, Utf8Text, WireMember from '../src/core/value.ores';
+import fnc bytes_equal, value_deep_equal, value_lookup_path, value_string, value_int, int_to_decimal_bytes from '../src/core/value.ores';
 import class DecodeOptions, EncodeOptions, DecodeError, EncodeError, DecodedValue, DecodeStep, DecodeAttempt from '../src/core/options';
 import fnc default_decode_options, default_encode_options from '../src/core/options';
 import class JsonIncrementalDecoder from '../src/json/json';
 import fnc decode, decode_default, decode_attempt, encode, new_incremental_decoder from '../src/json/json';
-import fnc utf8_is_valid, utf8_codepoint_count from '../src/core/utf8';
+import fnc utf8_is_valid, utf8_codepoint_count from '../src/core/utf8.ores';
 
 // Freshly decoded fixtures ensure no ownership transfer of one nested Value
 // is reused by a subsequent path lookup.

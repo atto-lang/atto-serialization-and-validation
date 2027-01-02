@@ -1,6 +1,6 @@
 // Shared codec options and error carriers.
 
-import class Value from './value';
+import class Value from './value.ores';
 
 pub define class DecodeOptions as
   // duplicate_key_policy: 0 reject, 1 first_wins, 2 last_wins.

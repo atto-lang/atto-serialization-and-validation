@@ -135,7 +135,7 @@ fn worst_case_numeric_budget_reference_model() {
     // One child object member gives conservative factor 1*1+1+1 == 3.
     let single_object = 1_u64 + 3 * (3 + 1 + 1_000);
     assert!(single_object * 400 > FUEL);
-    assert!(64 * (1 + 2) < FUEL);
+    const { assert!(64 * (1 + 2) < FUEL) }
 
     // No attempt to perform a 16,385th equality comparison.
     let comparisons = 200 * 199 / 2;

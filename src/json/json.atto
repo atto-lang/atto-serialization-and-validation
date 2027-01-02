@@ -4,10 +4,10 @@
 // validated UTF-8 bytes in Utf8Text, avoiding host/JVM string parsing.
 // The parser is bounded by DecodeOptions and has a resumable feed surface.
 
-import class Value, Utf8Text, WireMember from '../core/value';
-import fnc value_null, value_bool, value_number_lexeme, value_string, value_array, value_object from '../core/value';
-import class WireHashIndex from '../core/wire_hash_index';
-import fnc utf8_expected_width, utf8_prefix_status, utf8_sequence_length, utf8_is_valid, utf8_codepoint_count, utf8_append_codepoint from '../core/utf8';
+import class Value, Utf8Text, WireMember from '../core/value.ores';
+import fnc value_null, value_bool, value_number_lexeme, value_string, value_array, value_object from '../core/value.ores';
+import class WireHashIndex from '../core/wire_hash_index.ores';
+import fnc utf8_expected_width, utf8_prefix_status, utf8_sequence_length, utf8_is_valid, utf8_codepoint_count, utf8_append_codepoint from '../core/utf8.ores';
 import class DecodeOptions, EncodeOptions, DecodeError, EncodeError, DecodedValue, DecodeAttempt, DecodeStep from '../core/options';
 import fnc default_decode_options, empty_decode_error, decode_error, encode_error, decode_options_valid, encode_options_valid from '../core/options';
 
