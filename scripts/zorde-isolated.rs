@@ -335,27 +335,6 @@ fn main() {
         std::process::exit(2);
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn absolute_paths_no_normalization() {
-        for s in ["relative", "/a/../b", "/a/./b", "/a//b", "/a/"] {
-            assert!(parts(Path::new(s)).is_err(), "{s}");
-        }
-        assert_eq!(
-            parts(Path::new("/a/b")).unwrap(),
-            vec![OsStr::new("a"), OsStr::new("b")]
-        );
-    }
-    #[test]
-    fn golden_digest() {
-        assert_eq!(
-            digest(b"abc").unwrap(),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
-    }
-}
 
 // Stream executable bytes without materializing them in memory.
 #[allow(dead_code)] // Used by the combined receipt library, not the standalone CLI.
@@ -432,4 +411,25 @@ pub(crate) fn private_output(directory: &Path, name: &str, bytes: &[u8]) -> Resu
             && private(&again),
         "receipt or directory changed",
     )
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn absolute_paths_no_normalization() {
+        for s in ["relative", "/a/../b", "/a/./b", "/a//b", "/a/"] {
+            assert!(parts(Path::new(s)).is_err(), "{s}");
+        }
+        assert_eq!(
+            parts(Path::new("/a/b")).unwrap(),
+            vec![OsStr::new("a"), OsStr::new("b")]
+        );
+    }
+    #[test]
+    fn golden_digest() {
+        assert_eq!(
+            digest(b"abc").unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 }

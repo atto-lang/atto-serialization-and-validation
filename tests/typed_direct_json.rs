@@ -6,8 +6,9 @@ use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
 
+// Field names are fixed by the wire fixtures. Bind decoded values to separate local names.
 macro_rules! direct_row {
-    ($name:ident, $key:ident, {$($field:ident : $ty:ty),+ $(,)?}) => {
+    ($name:ident, $key:ident, {$($field:ident => $slot:ident : $ty:ty),+ $(,)?}) => {
         #[derive(Debug, PartialEq, Eq, Serialize)]
         struct $name { $($field: $ty),+ }
         #[allow(non_camel_case_types)]
@@ -23,19 +24,19 @@ macro_rules! direct_row {
                         f.write_str(concat!("object with exact fields of ", stringify!($name)))
                     }
                     fn visit_map<M: MapAccess<'de>>(self, mut input: M) -> Result<$name, M::Error> {
-                        $(let mut $field: Option<$ty> = None;)+
+                        $(let mut $slot: Option<$ty> = None;)+
                         while let Some(key) = input.next_key::<$key>()? {
                             match key {
                                 $($key::$field => {
-                                    if $field.is_some() {
+                                    if $slot.is_some() {
                                         return Err(de::Error::duplicate_field(stringify!($field)));
                                     }
-                                    $field = Some(input.next_value::<$ty>()?);
+                                    $slot = Some(input.next_value::<$ty>()?);
                                 }),+
                             }
                         }
                         Ok($name {
-                            $($field: $field.ok_or_else(|| de::Error::missing_field(stringify!($field)))?),+
+                            $($field: $slot.ok_or_else(|| de::Error::missing_field(stringify!($field)))?),+
                         })
                     }
                 }
@@ -45,10 +46,10 @@ macro_rules! direct_row {
         }
     };
 }
-direct_row!(Leaf, LeafKey, {b: i64});
-direct_row!(Bar, BarKey, {m: i64, a: Leaf});
-direct_row!(Foo, FooKey, {hi: i64, bar: Bar});
-direct_row!(Root, RootKey, {foo: Foo});
+direct_row!(Leaf, LeafKey, {b => b_value: i64});
+direct_row!(Bar, BarKey, {m => m_value: i64, a => a_value: Leaf});
+direct_row!(Foo, FooKey, {hi => hi_value: i64, bar => bar_value: Bar});
+direct_row!(Root, RootKey, {foo => payload: Foo});
 
 fn decode(bytes: &[u8]) -> Result<Root, String> {
     if bytes.len() > 1_048_576 {
@@ -189,30 +190,30 @@ impl<'a> Cursor<'a> {
     }
 }
 macro_rules! mp_row {
-    ($fn_name:ident, $row:ident, {$($field:ident : $read:ident),+}) => {
+    ($fn_name:ident, $row:ident, {$($field:ident => $slot:ident : $read:ident),+}) => {
         fn $fn_name(c: &mut Cursor<'_>) -> Result<$row, &'static str> {
-            $(let mut $field = None;)+
+            $(let mut $slot = None;)+
             let n = c.count()?;
             for _ in 0..n {
                 match c.key()? {
                     $(key if key == stringify!($field).as_bytes() => {
-                        if $field.is_some() { return Err("duplicate field"); }
-                        $field = Some($read(c)?);
+                        if $slot.is_some() { return Err("duplicate field"); }
+                        $slot = Some($read(c)?);
                     }),+
                     _ => return Err("unknown field"),
                 }
             }
-            Ok($row { $($field: $field.ok_or("missing field")?),+ })
+            Ok($row { $($field: $slot.ok_or("missing field")?),+ })
         }
     };
 }
 fn mp_int(c: &mut Cursor<'_>) -> Result<i64, &'static str> {
     c.integer()
 }
-mp_row!(mp_leaf, Leaf, {b: mp_int});
-mp_row!(mp_bar, Bar, {m: mp_int, a: mp_leaf});
-mp_row!(mp_foo, Foo, {hi: mp_int, bar: mp_bar});
-mp_row!(mp_root, Root, {foo: mp_foo});
+mp_row!(mp_leaf, Leaf, {b => b_value: mp_int});
+mp_row!(mp_bar, Bar, {m => m_value: mp_int, a => a_value: mp_leaf});
+mp_row!(mp_foo, Foo, {hi => hi_value: mp_int, bar => bar_value: mp_bar});
+mp_row!(mp_root, Root, {foo => payload: mp_foo});
 fn decode_mp(bytes: &[u8]) -> Result<Root, &'static str> {
     if bytes.len() > 1_048_576 {
         return Err("wire limit");

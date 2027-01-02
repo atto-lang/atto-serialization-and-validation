@@ -242,13 +242,10 @@ fn tagged_variants_and_constraints_remain_explicit() {
         );
     }
     assert!(WIT.contains("option<string>"));
-    assert!(
-        s["properties"]["error_code"]["pattern"]
-            .as_str()
-            .unwrap()
-            .contains("(?![\\\\s\\\\S])")
-            == false
-    );
+    assert!(!s["properties"]["error_code"]["pattern"]
+        .as_str()
+        .unwrap()
+        .contains("(?![\\\\s\\\\S])"));
     assert!(s["properties"]["error_code"]["pattern"]
         .as_str()
         .unwrap()

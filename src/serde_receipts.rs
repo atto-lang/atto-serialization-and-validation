@@ -98,7 +98,7 @@ pub(crate) fn sha256_bounded(raw: &[u8], limit: usize) -> Result<String> {
 }
 fn unhex(s: &str) -> Result<Vec<u8>> {
     require(
-        s.len() % 2 == 0 && s.len() <= MAX_JSON,
+        s.len().is_multiple_of(2) && s.len() <= MAX_JSON,
         "invalid fixture bytes",
     )?;
     fn digit(b: u8) -> Option<u8> {
@@ -110,7 +110,9 @@ fn unhex(s: &str) -> Result<Vec<u8>> {
         }
     }
     s.as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|p| Ok((digit(p[0]).ok_or("invalid hex")? << 4) | digit(p[1]).ok_or("invalid hex")?))
         .collect()
 }
@@ -383,7 +385,7 @@ pub fn verify(dir: &Path, head: &str, tree: &str) -> Result<()> {
 }
 fn inventory(dir: &Path, names: &BTreeSet<String>) -> Result<()> {
     let mut actual = BTreeSet::new();
-    for item in io(fs::read_dir(&dir))? {
+    for item in io(fs::read_dir(dir))? {
         let item = io(item)?;
         let name = item
             .file_name()

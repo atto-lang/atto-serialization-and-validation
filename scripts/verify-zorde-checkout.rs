@@ -341,6 +341,32 @@ fn main() {
         }
     }
 }
+
+// Generated artifacts are not tracked. This mode verifies all tracked
+// bytes, not the complete physical inventory; the native harness must
+// separately admit generated/untracked files.
+#[allow(dead_code)] // Used by the combined receipt library, not the standalone CLI.
+pub(crate) fn verify_tracked(root: &Path, commit: &str, tree: &str) -> Result<usize> {
+    require(
+        io(fs::symlink_metadata(root.join(".git")))?.is_dir(),
+        "Git metadata must be a real directory",
+    )?;
+    identity(root, commit, tree)?;
+    let list = git_bytes(
+        root,
+        &["ls-tree", "-rz", "--full-tree", tree],
+        16 * 1024 * 1024,
+    )?;
+    let entries = entries(&list)?;
+    verify_index(root, &entries)?;
+    let mut total = 0;
+    for e in &entries {
+        hash_file(root, e, &mut total)?;
+    }
+    verify_index(root, &entries)?;
+    identity(root, commit, tree)?;
+    Ok(entries.len())
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -373,30 +399,4 @@ mod tests {
             assert!(!sha(bad));
         }
     }
-}
-
-// Generated artifacts are not tracked. This mode verifies all tracked
-// bytes, not the complete physical inventory; the native harness must
-// separately admit generated/untracked files.
-#[allow(dead_code)] // Used by the combined receipt library, not the standalone CLI.
-pub(crate) fn verify_tracked(root: &Path, commit: &str, tree: &str) -> Result<usize> {
-    require(
-        io(fs::symlink_metadata(root.join(".git")))?.is_dir(),
-        "Git metadata must be a real directory",
-    )?;
-    identity(root, commit, tree)?;
-    let list = git_bytes(
-        root,
-        &["ls-tree", "-rz", "--full-tree", tree],
-        16 * 1024 * 1024,
-    )?;
-    let entries = entries(&list)?;
-    verify_index(root, &entries)?;
-    let mut total = 0;
-    for e in &entries {
-        hash_file(root, e, &mut total)?;
-    }
-    verify_index(root, &entries)?;
-    identity(root, commit, tree)?;
-    Ok(entries.len())
 }

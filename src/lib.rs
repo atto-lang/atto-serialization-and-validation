@@ -153,7 +153,7 @@ mod strict_json_grammar_reference {
     const CORPUS: &[u8] = include_bytes!("../fixtures/serde/strict-json-grammar-v1.json");
 
     fn unhex(hex: &str) -> Vec<u8> {
-        assert!(!hex.is_empty() && hex.len() % 2 == 0);
+        assert!(!hex.is_empty() && hex.len().is_multiple_of(2));
         assert!(hex
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));

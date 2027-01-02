@@ -10,7 +10,7 @@ fn main() {
     if args.len() != 6 {
         usage();
     }
-    for pair in args.chunks_exact(2) {
+    for pair in args.as_chunks::<2>().0 {
         let key = match pair[0].to_str() {
             Some("--receipts") => "receipts",
             Some("--head") => "head",
