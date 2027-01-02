@@ -1,0 +1,12 @@
+{
+  "name": "atto-serialization-contracts-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Checks the published JSON Schemas with an independent validator",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1"
+  }
+}
