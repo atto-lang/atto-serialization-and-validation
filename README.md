@@ -8,6 +8,10 @@ Serialization, schema validation, and interoperable data formats for AttoLang.
 
 This repository is maintained at [atto-lang/atto-serialization-and-validation](https://github.com/atto-lang/atto-serialization-and-validation); use `https://github.com/atto-lang/atto-serialization-and-validation.git` for Git remotes and canonical `.atto` source examples. The normative language contract is [atto-spec](https://github.com/atto-lang/atto-spec), with executable guest evidence tracked by [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance). Follow current ownership, borrowing, effects, actor, and syntax rules there; do not infer implemented features from a README or unexecuted CI.
 
+For a `.atto` source, an extensionless relative import selects only a `.atto` file.
+The codec sources name their existing `.ores` dependencies explicitly. Running
+those mixed-source cases requires a compiler with legacy imports enabled.
+
 ## Purpose
 
 Encoding/decoding contracts, schema evolution, validation, and cross-backend wire compatibility.

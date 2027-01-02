@@ -6,6 +6,9 @@ repo_root="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 errors=0
 checked=0
 external_pending=0
+# Quote characters in variables keep the same ERE on macOS and Linux.
+single_path="^[^'\";]* from '([^'\"]+)'[[:space:]]*;[[:space:]]*$"
+double_path="^[^'\";]* from \"([^'\"]+)\"[[:space:]]*;[[:space:]]*$"
 while IFS= read -r -d '' file; do
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line#"${line%%[![:space:]]*}"}"
@@ -16,11 +19,9 @@ while IFS= read -r -d '' file; do
     esac
     symbols="${symbols%% from *}"
     # Both quote styles are supported; reject malformed or mixed quoting.
-    module="$(printf '%s\n' "$line" | sed -nE "s/^[^'\";]* from '([^'\"]+)'[[:space:]]*;[[:space:]]*$/\1/p")"
-    if [[ -z "$module" ]]; then
-      module="$(printf '%s\n' "$line" | sed -nE 's/^[^"\x27;]* from "([^"\x27]+)"[[:space:]]*;[[:space:]]*$/\1/p')"
-    fi
-    if [[ -z "$module" ]]; then
+    if [[ "$line" =~ $single_path || "$line" =~ $double_path ]]; then
+      module="${BASH_REMATCH[1]}"
+    else
       echo "malformed module import: $file: $line" >&2
       errors=$((errors + 1))
       continue
@@ -36,12 +37,14 @@ while IFS= read -r -d '' file; do
     else
       if [[ "$module" == *.ores || "$module" == *.atto ]]; then
         target="$(dirname "$file")/$module"
-      elif [[ -f "$(dirname "$file")/$module.atto" ]]; then
+      elif [[ "$file" == *.atto || -f "$(dirname "$file")/$module.atto" ]]; then
+        # Canonical imports require the canonical file. A legacy importer
+        # keeps the previous modern-first search order.
         target="$(dirname "$file")/$module.atto"
       else
         target="$(dirname "$file")/$module.ores"
       fi
-      if [[ ! -f "$target" ]]; then
+      if [[ ! -f "$target" || ( "$file" == *.atto && -L "$target" ) ]]; then
         echo "import source absent: $file -> $target" >&2
         errors=$((errors + 1))
         continue

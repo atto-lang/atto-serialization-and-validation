@@ -43,4 +43,17 @@ if bash "$tmp/scripts/check-exports.sh" > "$tmp/log" 2>&1; then
   exit 1
 fi
 grep -F 'import source absent' "$tmp/log"
+# Canonical files must opt in to legacy imports, with either quote style.
+rm "$tmp/tests/other.ores"
+fixture="$tmp/tests/new.atto"
+reject 'import fnc visible from "../src/api";' 'import source absent'
+reject "import fnc visible from '../src/api';" 'import source absent'
+printf '%s\n' 'import fnc visible from "../src/api.ores";' > "$fixture"
+bash "$tmp/scripts/check-exports.sh"
+printf '%s\n' 'pub fnc canonical(): void { }' > "$tmp/src/api.atto"
+reject 'import fnc visible from "../src/api";' 'unexported imported fnc'
+printf '%s\n' "import fnc canonical from '../src/api';" > "$fixture"
+bash "$tmp/scripts/check-exports.sh"
+ln -s api.ores "$tmp/src/alias.atto"
+reject 'import fnc visible from "../src/alias";' 'import source absent'
 echo 'import closure checker regressions: PASS'
