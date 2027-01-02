@@ -2,8 +2,8 @@
 //! No serde_json::Value, runtime map, reflection, JIT, or Atto guest execution.
 //! Field key selection is exact. The map visitor is the streaming JSON object
 //! interface, not an allocated Map. A root value is returned only after EOF.
-use serde::{Deserialize, Deserializer, Serialize};
 use serde::de::{self, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
 
 macro_rules! direct_row {
@@ -51,7 +51,9 @@ direct_row!(Foo, FooKey, {hi: i64, bar: Bar});
 direct_row!(Root, RootKey, {foo: Foo});
 
 fn decode(bytes: &[u8]) -> Result<Root, String> {
-    if bytes.len() > 1_048_576 { return Err("wire payload exceeds one MiB".into()); }
+    if bytes.len() > 1_048_576 {
+        return Err("wire payload exceeds one MiB".into());
+    }
     let mut decoder = serde_json::Deserializer::from_slice(bytes);
     let value = Root::deserialize(&mut decoder).map_err(|e| e.to_string())?;
     decoder.end().map_err(|e| e.to_string())?;
@@ -60,7 +62,15 @@ fn decode(bytes: &[u8]) -> Result<Root, String> {
 const GOLDEN: &[u8] = br#"{"foo":{"hi":5,"bar":{"m":3,"a":{"b":7}}}}"#;
 #[test]
 fn exact_original_nested_wire_and_permutations() {
-    let wanted = Root {foo: Foo {hi: 5, bar: Bar {m: 3, a: Leaf {b: 7}}}};
+    let wanted = Root {
+        foo: Foo {
+            hi: 5,
+            bar: Bar {
+                m: 3,
+                a: Leaf { b: 7 },
+            },
+        },
+    };
     for input in [
         r#"{"foo":{"hi":5,"bar":{"m":3,"a":{"b":7}}}}"#,
         r#"{"foo":{"bar":{"m":3,"a":{"b":7}},"hi":5}}"#,
@@ -105,14 +115,25 @@ fn every_level_rejects_missing_unknown_duplicate_or_non_object() {
 }
 #[test]
 fn exact_i64_extrema_and_no_partial_frame_publication() {
-    for n in [i64::MIN, i64::MAX, 9_007_199_254_740_993, -9_007_199_254_740_993] {
-        let input = format!("{}{}{}", r#"{"foo":{"hi":5,"bar":{"m":3,"a":{"b":"#, n, "}}}}");
+    for n in [
+        i64::MIN,
+        i64::MAX,
+        9_007_199_254_740_993,
+        -9_007_199_254_740_993,
+    ] {
+        let input = format!(
+            "{}{}{}",
+            r#"{"foo":{"hi":5,"bar":{"m":3,"a":{"b":"#, n, "}}}}"
+        );
         let value = decode(input.as_bytes()).unwrap();
         assert_eq!(value.foo.bar.a.b, n);
         assert_eq!(serde_json::to_vec(&value).unwrap(), input.as_bytes());
     }
     for end in 0..GOLDEN.len() {
-        assert!(decode(&GOLDEN[..end]).is_err(), "published truncated root {end}");
+        assert!(
+            decode(&GOLDEN[..end]).is_err(),
+            "published truncated root {end}"
+        );
     }
     let mut trailing = GOLDEN.to_vec();
     trailing.extend_from_slice(b" {}");
@@ -122,7 +143,10 @@ fn exact_i64_extrema_and_no_partial_frame_publication() {
 
 // Restricted MessagePack fixture profile: fixmap, fixstr exact names, integer
 // tags. No dynamic object, map allocation, reflection or skipped unknown values.
-struct Cursor<'a> { input: &'a [u8], pos: usize }
+struct Cursor<'a> {
+    input: &'a [u8],
+    pos: usize,
+}
 impl<'a> Cursor<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], &'static str> {
         let end = self.pos.checked_add(n).ok_or("offset overflow")?;
@@ -130,15 +154,21 @@ impl<'a> Cursor<'a> {
         self.pos = end;
         Ok(bytes)
     }
-    fn byte(&mut self) -> Result<u8, &'static str> { Ok(self.take(1)?[0]) }
+    fn byte(&mut self) -> Result<u8, &'static str> {
+        Ok(self.take(1)?[0])
+    }
     fn count(&mut self) -> Result<usize, &'static str> {
         let tag = self.byte()?;
-        if !(0x80..=0x8f).contains(&tag) { return Err("expected fixmap"); }
+        if !(0x80..=0x8f).contains(&tag) {
+            return Err("expected fixmap");
+        }
         Ok(usize::from(tag & 15))
     }
     fn key(&mut self) -> Result<&'a [u8], &'static str> {
         let tag = self.byte()?;
-        if !(0xa0..=0xbf).contains(&tag) { return Err("expected fixstr"); }
+        if !(0xa0..=0xbf).contains(&tag) {
+            return Err("expected fixstr");
+        }
         self.take(usize::from(tag & 31))
     }
     fn integer(&mut self) -> Result<i64, &'static str> {
@@ -148,7 +178,8 @@ impl<'a> Cursor<'a> {
             0xcc => i64::from(self.byte()?),
             0xcd => i64::from(u16::from_be_bytes(self.take(2)?.try_into().unwrap())),
             0xce => i64::from(u32::from_be_bytes(self.take(4)?.try_into().unwrap())),
-            0xcf => i64::try_from(u64::from_be_bytes(self.take(8)?.try_into().unwrap())).map_err(|_| "integer overflow")?,
+            0xcf => i64::try_from(u64::from_be_bytes(self.take(8)?.try_into().unwrap()))
+                .map_err(|_| "integer overflow")?,
             0xd0 => i64::from(self.byte()? as i8),
             0xd1 => i64::from(i16::from_be_bytes(self.take(2)?.try_into().unwrap())),
             0xd2 => i64::from(i32::from_be_bytes(self.take(4)?.try_into().unwrap())),
@@ -175,30 +206,56 @@ macro_rules! mp_row {
         }
     };
 }
-fn mp_int(c: &mut Cursor<'_>) -> Result<i64, &'static str> { c.integer() }
+fn mp_int(c: &mut Cursor<'_>) -> Result<i64, &'static str> {
+    c.integer()
+}
 mp_row!(mp_leaf, Leaf, {b: mp_int});
 mp_row!(mp_bar, Bar, {m: mp_int, a: mp_leaf});
 mp_row!(mp_foo, Foo, {hi: mp_int, bar: mp_bar});
 mp_row!(mp_root, Root, {foo: mp_foo});
 fn decode_mp(bytes: &[u8]) -> Result<Root, &'static str> {
-    if bytes.len() > 1_048_576 { return Err("wire limit"); }
-    let mut c = Cursor { input: bytes, pos: 0 };
+    if bytes.len() > 1_048_576 {
+        return Err("wire limit");
+    }
+    let mut c = Cursor {
+        input: bytes,
+        pos: 0,
+    };
     let root = mp_root(&mut c)?;
-    if c.pos != bytes.len() { return Err("trailing bytes"); }
+    if c.pos != bytes.len() {
+        return Err("trailing bytes");
+    }
     Ok(root)
 }
 fn emit_int(n: i64, out: &mut Vec<u8>) {
-    if (-32..=127).contains(&n) { out.push(n as u8); }
-    else if n >= 0 {
+    if (-32..=127).contains(&n) {
+        out.push(n as u8);
+    } else if n >= 0 {
         let u = n as u64;
-        if u <= u8::MAX as u64 { out.extend([0xcc, u as u8]); }
-        else if u <= u16::MAX as u64 { out.push(0xcd); out.extend((u as u16).to_be_bytes()); }
-        else if u <= u32::MAX as u64 { out.push(0xce); out.extend((u as u32).to_be_bytes()); }
-        else { out.push(0xcf); out.extend(u.to_be_bytes()); }
-    } else if n >= i8::MIN as i64 { out.extend([0xd0, n as u8]); }
-    else if n >= i16::MIN as i64 { out.push(0xd1); out.extend((n as i16).to_be_bytes()); }
-    else if n >= i32::MIN as i64 { out.push(0xd2); out.extend((n as i32).to_be_bytes()); }
-    else { out.push(0xd3); out.extend(n.to_be_bytes()); }
+        if u <= u8::MAX as u64 {
+            out.extend([0xcc, u as u8]);
+        } else if u <= u16::MAX as u64 {
+            out.push(0xcd);
+            out.extend((u as u16).to_be_bytes());
+        } else if u <= u32::MAX as u64 {
+            out.push(0xce);
+            out.extend((u as u32).to_be_bytes());
+        } else {
+            out.push(0xcf);
+            out.extend(u.to_be_bytes());
+        }
+    } else if n >= i8::MIN as i64 {
+        out.extend([0xd0, n as u8]);
+    } else if n >= i16::MIN as i64 {
+        out.push(0xd1);
+        out.extend((n as i16).to_be_bytes());
+    } else if n >= i32::MIN as i64 {
+        out.push(0xd2);
+        out.extend((n as i32).to_be_bytes());
+    } else {
+        out.push(0xd3);
+        out.extend(n.to_be_bytes());
+    }
 }
 fn encode_mp(root: &Root) -> Vec<u8> {
     let mut out = b"\x81\xa3foo\x82\xa2hi".to_vec();
@@ -211,13 +268,21 @@ fn encode_mp(root: &Root) -> Vec<u8> {
 }
 fn unhex(s: &str) -> Vec<u8> {
     assert_eq!(s.len() % 2, 0);
-    assert!(s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i+2],16).unwrap()).collect()
+    assert!(s
+        .bytes()
+        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
 }
 #[test]
 fn shared_nested_cross_format_corpus() {
     // The dynamic Value is ONLY the test manifest, never decoded payload.
-    let catalog: serde_json::Value = serde_json::from_str(include_str!("../fixtures/serde/nested-direct-codec-v1.json")).unwrap();
+    let catalog: serde_json::Value = serde_json::from_str(include_str!(
+        "../fixtures/serde/nested-direct-codec-v1.json"
+    ))
+    .unwrap();
     assert_eq!(catalog["contract"], "nested-direct-codec-v1");
     assert_eq!(catalog["status"], "CANDIDATE_GUEST_NOT_EXECUTED");
     let mut counts = [0; 4];
@@ -234,36 +299,75 @@ fn shared_nested_cross_format_corpus() {
         match row["expected"].as_str().unwrap() {
             "accept" => {
                 let root = result.unwrap_or_else(|e| panic!("{id}: {e}"));
-                let actual = if is_json { serde_json::to_vec(&root).unwrap() } else { encode_mp(&root) };
-                assert_eq!(actual, unhex(row["canonical_hex"].as_str().unwrap()), "{id}");
+                let actual = if is_json {
+                    serde_json::to_vec(&root).unwrap()
+                } else {
+                    encode_mp(&root)
+                };
+                assert_eq!(
+                    actual,
+                    unhex(row["canonical_hex"].as_str().unwrap()),
+                    "{id}"
+                );
                 let binary = encode_mp(&root);
                 assert_eq!(decode_mp(&binary).unwrap(), root);
                 assert_eq!(decode(&serde_json::to_vec(&root).unwrap()).unwrap(), root);
-                counts[if is_json {0} else {2}] += 1;
+                counts[if is_json { 0 } else { 2 }] += 1;
             }
             "reject" => {
                 assert!(result.is_err(), "{id}");
                 assert!(row.get("canonical_hex").is_none());
-                counts[if is_json {1} else {3}] += 1;
+                counts[if is_json { 1 } else { 3 }] += 1;
             }
             _ => panic!("unknown expected decision"),
         }
     }
-    assert_eq!(counts, [4,6,4,6]);
+    assert_eq!(counts, [4, 6, 4, 6]);
 }
 #[test]
 fn messagepack_integer_boundaries_and_truncation() {
-    for n in [i64::MIN, i32::MIN as i64-1, i32::MIN as i64, -32769, -32768,
-        -129, -128, -33, -32, -1, 0, 127, 128, 255, 256, 65535, 65536,
-        u32::MAX as i64, u32::MAX as i64+1, i64::MAX] {
-        let mut out = Vec::new(); emit_int(n, &mut out);
-        let mut c = Cursor {input:&out,pos:0};
-        assert_eq!(c.integer().unwrap(), n); assert_eq!(c.pos,out.len());
+    for n in [
+        i64::MIN,
+        i32::MIN as i64 - 1,
+        i32::MIN as i64,
+        -32769,
+        -32768,
+        -129,
+        -128,
+        -33,
+        -32,
+        -1,
+        0,
+        127,
+        128,
+        255,
+        256,
+        65535,
+        65536,
+        u32::MAX as i64,
+        u32::MAX as i64 + 1,
+        i64::MAX,
+    ] {
+        let mut out = Vec::new();
+        emit_int(n, &mut out);
+        let mut c = Cursor {
+            input: &out,
+            pos: 0,
+        };
+        assert_eq!(c.integer().unwrap(), n);
+        assert_eq!(c.pos, out.len());
         for k in 0..out.len() {
-            assert!(Cursor {input:&out[..k],pos:0}.integer().is_err());
+            assert!(Cursor {
+                input: &out[..k],
+                pos: 0
+            }
+            .integer()
+            .is_err());
         }
     }
     let root = decode(GOLDEN).unwrap();
     let bytes = encode_mp(&root);
-    for k in 0..bytes.len() { assert!(decode_mp(&bytes[..k]).is_err()); }
+    for k in 0..bytes.len() {
+        assert!(decode_mp(&bytes[..k]).is_err());
+    }
 }

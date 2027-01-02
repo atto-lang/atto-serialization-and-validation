@@ -3,7 +3,7 @@
 //! qualified and its source-local launcher admission is independently reviewed.
 use std::fs;
 use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt, symlink};
+use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,8 +16,11 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
         for _ in 0..128 {
-            let p = std::env::temp_dir().join(format!("zorde-log-{}-{}",
-                std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            let p = std::env::temp_dir().join(format!(
+                "zorde-log-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
             match fs::DirBuilder::new().mode(0o700).create(&p) {
                 Ok(()) => return Self(p),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -28,7 +31,9 @@ impl Scratch {
     }
 }
 impl Drop for Scratch {
-    fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
 }
 fn executable(path: &Path, body: &str) {
     fs::write(path, body).unwrap();
@@ -37,11 +42,24 @@ fn executable(path: &Path, body: &str) {
 #[test]
 fn exact_native_log_admission_controls() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let source = fs::read_to_string(root.join("scripts/test-zorde-generated-guest-source-local.sh")).unwrap();
-    assert_eq!(source.matches(OPENING).count(), 1, "native output gate moved");
+    let source =
+        fs::read_to_string(root.join("scripts/test-zorde-generated-guest-source-local.sh"))
+            .unwrap();
+    assert_eq!(
+        source.matches(OPENING).count(),
+        1,
+        "native output gate moved"
+    );
     let (_, rest) = source.split_once(OPENING).unwrap();
-    let (block, _) = rest.split_once("\nPY\nstatus=$?").expect("native output gate terminator");
-    for token in ["os.O_EXCL", "os.O_NOFOLLOW", "os.O_DIRECTORY", "RLIMIT_FSIZE"] {
+    let (block, _) = rest
+        .split_once("\nPY\nstatus=$?")
+        .expect("native output gate terminator");
+    for token in [
+        "os.O_EXCL",
+        "os.O_NOFOLLOW",
+        "os.O_DIRECTORY",
+        "RLIMIT_FSIZE",
+    ] {
         assert!(block.contains(token), "missing {token}");
     }
     let scratch = Scratch::new();
@@ -55,8 +73,10 @@ fn exact_native_log_admission_controls() {
     executable(&bad, "#!/bin/sh\nexit 7\n");
     executable(&large, "#!/bin/sh\nhead -c 20000000 /dev/zero\n");
     let mut count = 0;
-    for label in ["fresh", "regular", "fifo", "symlink", "dangling", "hardlink",
-                  "alias", "public", "nonzero", "large"] {
+    for label in [
+        "fresh", "regular", "fifo", "symlink", "dangling", "hardlink", "alias", "public",
+        "nonzero", "large",
+    ] {
         let dir = base.join(format!("case-{label}"));
         fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let log = dir.join(LOG);
@@ -69,11 +89,18 @@ fn exact_native_log_admission_controls() {
         };
         match label {
             "regular" => fs::write(&log, b"preserve").unwrap(),
-            "fifo" => assert!(Command::new("/usr/bin/mkfifo").arg(&log).status().unwrap().success()),
+            "fifo" => assert!(Command::new("/usr/bin/mkfifo")
+                .arg(&log)
+                .status()
+                .unwrap()
+                .success()),
             "symlink" | "hardlink" => {
                 fs::write(&protected, b"preserve").unwrap();
-                if label == "symlink" { symlink(&protected, &log).unwrap(); }
-                else { fs::hard_link(&protected, &log).unwrap(); }
+                if label == "symlink" {
+                    symlink(&protected, &log).unwrap();
+                } else {
+                    fs::hard_link(&protected, &log).unwrap();
+                }
             }
             "dangling" => symlink(&protected, &log).unwrap(),
             "alias" => {
@@ -86,24 +113,60 @@ fn exact_native_log_admission_controls() {
         // An outer deadline covers even a regression that blocks opening a FIFO.
         // No inherited startup hook or credential is passed to the synthetic gate.
         let mut child = Command::new("/usr/bin/timeout")
-            .args(["--signal=TERM", "--kill-after=2s", "5s", "/usr/bin/python3", "-I", "-S", "-"])
-            .arg(compiler).arg(&guest).current_dir(base)
-            .env_clear().env("PATH", "/usr/bin:/bin").env("LC_ALL", "C")
-            .env("NATIVE_LOG_DIR", &destination).env("NATIVE_LOG_NAME", LOG)
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
-            .spawn().unwrap();
-        child.stdin.take().unwrap().write_all(block.as_bytes()).unwrap();
+            .args([
+                "--signal=TERM",
+                "--kill-after=2s",
+                "5s",
+                "/usr/bin/python3",
+                "-I",
+                "-S",
+                "-",
+            ])
+            .arg(compiler)
+            .arg(&guest)
+            .current_dir(base)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("LC_ALL", "C")
+            .env("NATIVE_LOG_DIR", &destination)
+            .env("NATIVE_LOG_NAME", LOG)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(block.as_bytes())
+            .unwrap();
         let result = child.wait_with_output().unwrap();
-        assert!(!matches!(result.status.code(), Some(124 | 137)), "gate hung: {label}");
-        assert_eq!(result.status.success(), label == "fresh", "{label}: {result:?}");
+        assert!(
+            !matches!(result.status.code(), Some(124 | 137)),
+            "gate hung: {label}"
+        );
+        assert_eq!(
+            result.status.success(),
+            label == "fresh",
+            "{label}: {result:?}"
+        );
         if label == "fresh" {
             assert_eq!(fs::read(&log).unwrap(), b"synthetic success\n");
             assert_eq!(fs::metadata(&log).unwrap().permissions().mode() & 0o077, 0);
         }
-        if label == "regular" { assert_eq!(fs::read(&log).unwrap(), b"preserve"); }
-        if matches!(label, "symlink" | "hardlink") { assert_eq!(fs::read(&protected).unwrap(), b"preserve"); }
-        if label == "dangling" { assert!(!protected.exists()); }
-        if label == "large" { assert!(fs::metadata(&log).unwrap().len() <= 16 * 1024 * 1024); }
+        if label == "regular" {
+            assert_eq!(fs::read(&log).unwrap(), b"preserve");
+        }
+        if matches!(label, "symlink" | "hardlink") {
+            assert_eq!(fs::read(&protected).unwrap(), b"preserve");
+        }
+        if label == "dangling" {
+            assert!(!protected.exists());
+        }
+        if label == "large" {
+            assert!(fs::metadata(&log).unwrap().len() <= 16 * 1024 * 1024);
+        }
         count += 1;
         println!("PASS {label}");
     }
